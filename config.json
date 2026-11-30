@@ -40,24 +40,24 @@
    "n": "camaro",
    "t": "Oro",
    "h": 45,
-   "img": "",
-   "u": "https://jwilsoncruz.github.io/MuroDigital3D/logos/logocamaro0.png",
-   "rc": "#f40008"
+   "img": "https://jwilsoncruz.github.io/MuroDigital3D/logos/logocamaro0.png",
+   "u": "",
+   "rc": "#df072e"
   },
   {
    "n": "Gigantografia Arze",
    "t": "Oro",
    "h": 8,
-   "img": "",
-   "u": "https://jwilsoncruz.github.io/MuroDigital3D/logos/logoarze0.png",
+   "img": "https://jwilsoncruz.github.io/MuroDigital3D/logos/logoarze0.png",
+   "u": "",
    "rc": "#f46e01"
   },
   {
    "n": "Iris",
    "t": "Oro",
    "h": 32,
-   "img": "",
-   "u": "https://jwilsoncruz.github.io/MuroDigital3D/logos/logoIris0.png",
+   "img": "https://jwilsoncruz.github.io/MuroDigital3D/logos/logoIris0.png",
+   "u": "",
    "rc": "#fb51e4"
   }
  ],
