@@ -71,5 +71,6 @@
  ],
  "bgDim": 0.8,
  "pin": "",
- "flat": false
+ "flat": false,
+ "tvNames": false
 }
