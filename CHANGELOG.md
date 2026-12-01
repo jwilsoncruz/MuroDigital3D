@@ -1,5 +1,6 @@
 # Historial de versiones
 
+- **v1.15.0** · Cuadro del anfitrión con estatus premium: marco dorado, corona, placa marfil, etiqueta ★ ANFITRIÓN ★, destello y brillo propio; la insignia flotante también se ve como placa oficial.
 - **v1.14.0** · Mosaico y Ajedrez ocupan toda la pantalla en modo TV (marcas duplicadas si son pocas), logos mucho más grandes dentro de sus cuadros y rotación automática de marcas entre las casillas con efecto de giro.
 - **v1.13.0** · Compatibilidad con TVs y navegadores antiguos en la versión de GitHub, aviso en pantalla si hay un error, foco visible para control remoto y enlace ?tv=1 que abre directo en modo TV.
 - **v1.12.1** · Campo para escribir la ruta o enlace del logo de cada auspiciador (por ejemplo logos/cocacola.png).
