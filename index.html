@@ -141,6 +141,18 @@ body.tv nav,body.tv footer,body.tv .gear,body.tv .panel{display:none}
 .pres::before{background:radial-gradient(ellipse at 50% 35%,var(--rg),transparent 65%)}
 .pres.t0::before{background:radial-gradient(ellipse at 50% 35%,var(--rg2),transparent 65%)}
 button:focus,select:focus,input:focus{outline:3px solid var(--gold);outline-offset:2px}
+@keyframes flp{0%{transform:rotateX(0)}50%{transform:rotateX(90deg);opacity:.2}100%{transform:rotateX(0);opacity:1}}
+.slot.flp{animation:flp .85s ease-in-out}
+.chess .alt .tile{filter:brightness(.8)}
+.tile img.logo{width:70%;height:44%;max-height:none;max-width:none;object-fit:contain}
+.mos .tile .logo,.chess .tile .logo{width:64%;max-width:none}
+.mos .tile img.logo,.chess .tile img.logo{width:82%;height:62%}
+body.tv .mos .p{grid-column:span 1;grid-row:span 1}
+body.tv .mos{grid-auto-rows:auto;height:94vh;gap:10px}
+body.tv .chess{width:100%;height:94vh;box-shadow:none;padding:0;margin:0}
+body.tv .chess>*{aspect-ratio:auto}
+body.tv .chess .slot{padding:0}
+body.tv .mos .tile b,body.tv .chess .tile b{font-size:clamp(14px,2vw,32px)}
 </style>
 </head>
 <body>
@@ -153,130 +165,840 @@ button:focus,select:focus,input:focus{outline:3px solid var(--gold);outline-offs
 <footer>Pasa el cursor sobre cada logo · flechas ← → para navegar · <span id="ver"></span> · <button class="lnk" id="help">Guía de inicio rápido</button></footer>
 <aside class="panel" id="P"></aside>
 <button class="gear help" id="help2" aria-label="Guía rápida">?</button><div class="vtag" id="vtag"></div><div class="modal" id="M"></div>
-<script>
-const MODES=[["individual","Individual"],["linea","En línea"],["mosaico","Mosaico"],["ajedrez","Ajedrez"],["anillo","Anillo 3D"],["presentacion","Presentación"]];
-const NM=["Aurora Bank","Nexo Telecom","Volta Energy","Andes Motors","Solaris Foods","Kairos Capital","Zenit Tech","Orbita Media","Lumen Salud","Terra Agro","Vértice Seguros","Pampa Brew"],HU=[210,265,45,8,32,285,190,330,150,110,240,20];
-const DEF={fx:"particulas",anim:"giro",shine:true,bg:"",tileBg:"hue",tileColor:"#1c2340",title:"Muro de Auspiciadores",sub:"Elige cómo quieres verlos",accent:"#d9b76a",theme:"auto",tilt:1,speed:2.8,tvSecs:12,tvModes:["presentacion","linea","mosaico","ajedrez","anillo","individual"],mode:"linea",sp:NM.map((n,i)=>({n,t:i<2?"Platino":i<6?"Oro":"Plata",h:HU[i],img:""}))};
-let C;try{C={...DEF,...JSON.parse(localStorage.getItem("muro")||"{}")}}catch(e){C=JSON.parse(JSON.stringify(DEF))}
-if(!C.mig){if(!C.tvModes.includes("presentacion"))C.tvModes.unshift("presentacion");C.mig=1}
-let mode=C.mode,idx=0,timer,hover=false,tv=false,tvT,tvI=0,rt;
-const $=id=>document.getElementById(id),wall=$("wall"),P=$("P");
-const save=()=>{try{localStorage.setItem("muro",JSON.stringify(C))}catch(e){}cloudSave()};
-const shapes=[c=>`<circle cx="50" cy="50" r="44" ${c}/>`,c=>`<polygon points="50,5 92,28 92,72 50,95 8,72 8,28" ${c}/>`,c=>`<polygon points="50,4 96,50 50,96 4,50" ${c}/>`,c=>`<rect x="8" y="8" width="84" height="84" rx="20" ${c}/>`];
-function logo(i){const s=D[i];if(s.img)return`<img class="logo" src="${s.img}" alt="">`;return`<svg class="logo" viewBox="0 0 100 100">${shapes[i%4]('fill="rgba(255,255,255,.12)" stroke="'+C.accent+'" stroke-width="2.5"')}<text x="50" y="62" text-anchor="middle" font-family="Georgia,serif" font-size="36" style="fill:var(--ttx,#f4f1ea)" font-weight="700">${(s.n||"?").slice(0,2).toUpperCase()}</text></svg>`}
-function tile(i){const s=D[i],el=document.createElement("div");el.className="tile";el.style.setProperty("--d",(Math.random()*4).toFixed(1)+"s");el.style.setProperty("--h",s.h);ringVars(el.style,s);
-const b=document.createElement("b");b.textContent=s.n;const t=document.createElement("small");t.textContent=s.t;
-el.innerHTML=logo(i);el.append(b,t);
-el.addEventListener("pointermove",e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,k=26*C.tilt;
-el.style.setProperty("--ry",(x-.5)*k+"deg");el.style.setProperty("--rx",(.5-y)*k+"deg");el.style.setProperty("--gx",x*100+"%");el.style.setProperty("--gy",y*100+"%");el.style.setProperty("--go",1)});
-el.addEventListener("pointerleave",()=>{el.style.setProperty("--rx","0deg");el.style.setProperty("--ry","0deg");el.style.setProperty("--go",0)});return el}
-function slot(i,cls){const s=document.createElement("div");s.className="slot "+(cls||"");s.appendChild(tile(i));return s}
-const isCar=()=>mode==="individual"||mode==="linea";
-function place(){if(!isCar())return;const W=wall.clientWidth,one=mode==="individual",w=tv?(one?Math.min(W*.7,innerHeight*.62):Math.min(W*.3,innerHeight*.5)):(one?Math.min(W*.7,340):Math.min(W*.42,230)),n=L.length;wall.style.setProperty("--w",w+"px");
-[...wall.children].forEach((s,i)=>{let d=i-idx;if(d>n/2)d-=n;if(d<-n/2)d+=n;const a=Math.abs(d);s.classList.toggle("act",d===0);
-if(one){s.style.transform=`translate(-50%,-50%) translateX(${d*60}%) rotateY(${-d*70}deg) scale(${d?.6:1.12})`;s.style.opacity=a?0:1;s.style.pointerEvents=a?"none":"auto"}
-else{s.style.transform=`translate(-50%,-50%) translateX(${d*w*.78}px) translateZ(${-a*140}px) rotateY(${-Math.sign(d)*Math.min(a,1)*48}deg)`;s.style.opacity=a>2?0:1-a*.22;s.style.zIndex=10-a;s.style.pointerEvents=a>2?"none":"auto"}})}
-function render(){const T={linea:9,mosaico:12,ajedrez:12,anillo:10}[mode]||0;L=T?expand(T,{mosaico:innerWidth<=700?2:4,ajedrez:3}[mode]||0):D.map((_,i)=>i);const n=L.length;clearTimeout(presT);if(!tv)presI=0;if(C.anim==="azar")document.documentElement.style.setProperty("--an",["in","az","as","ab","af"][Math.random()*5|0]);wall.innerHTML="";wall.className="wall";wall.style.removeProperty("--w");$("pv").classList.toggle("hide",!isCar());$("nx").classList.toggle("hide",!isCar());idx%=Math.max(n,1);
-if(isCar()){wall.classList.add("car");L.forEach((si,i)=>{const s=slot(si);s.onclick=()=>{idx=i;place()};wall.appendChild(s)});place()}
-else if(mode==="mosaico"){wall.classList.add("mos");L.forEach((si,i)=>{const s=D[si],e=slot(si,"in"+((s.t==="Platino"||(s.host&&!s.dup))?" p":""));e.style.animationDelay=i*70+"ms";wall.appendChild(e)})}
-else if(mode==="ajedrez"){wall.classList.add("chess");let k=0;const rows=Math.max(2,Math.ceil(n/3));wall.style.setProperty("--rows",rows);for(let r=0;r<rows;r++)for(let c=0;c<6;c++){const d=(r+c)%2===0;let e;if(d&&k<n)e=slot(L[k++],"in");else{e=document.createElement("div");e.className="sq in"+(d?" b":"")}e.style.animationDelay=(r*6+c)*35+"ms";wall.appendChild(e)}}
-else if(mode==="presentacion"){presShow()}
-else{wall.classList.add("ringwrap");const w=Math.min(wall.clientWidth*.3,tv?innerHeight*.34:200),R=Math.max(w/2/Math.tan(Math.PI/Math.max(n,3))+30,w*1.1),ring=document.createElement("div");ring.className="ring";ring.style.setProperty("--spd",Math.max(C.speed,1)*9+"s");wall.style.setProperty("--w",w+"px");
-L.forEach((si,i)=>{const s=slot(si);s.style.transform=`rotateY(${i*360/n}deg) translateZ(${R}px)`;ring.appendChild(s)});wall.appendChild(ring)}}
-const VER="1.13.0",LOG=[["1.13.0","Compatibilidad con TVs y navegadores antiguos en la versión de GitHub, aviso en pantalla si hay un error, foco visible para control remoto y enlace ?tv=1 que abre directo en modo TV."],["1.12.1","Campo para escribir la ruta o enlace del logo de cada auspiciador (por ejemplo logos/cocacola.png)."],["1.12.0","Versión para GitHub Pages: carga config.json del repositorio y botón para descargar config.json con tus cambios."],["1.11.0","Guardado en la nube (configuración y logos se ven igual en cualquier equipo), color de anillo propio por auspiciador (auto desde el logo o elegido a mano), anillos de luz más grandes con control de tamaño."],["1.10.0","Logo del anfitrión repetido entre los auspiciadores en todas las vistas (individual, en línea, mosaico, ajedrez, anillo y presentación), favicon con el logo del anfitrión y corrección: el carrusel en línea ya no se queda detenido."],["1.9.0","Anillo de luz con el color de cada auspiciador: en línea/individual (marco pulsante del logo activo) y en Presentación (ondas, foco y marco; 3 ondas Platino, 2 Oro, 1 Plata)."],["1.8.1","Intercalado en diagonal también en Ajedrez y tema listo Muro de prensa."],["1.8.0","Auspiciadores repetidos intercalados (en diagonal), fondo con imagen o carrusel de imágenes, estilo muro de prensa y logo/marca del anfitrión."],["1.7.0","Opción para repetir auspiciadores y llenar la pantalla cuando son pocos (en línea, mosaico, ajedrez y anillo)."],["1.6.1","Favicon (icono de la pestaña) agregado."],["1.6.0","QR y enlace por auspiciador, sonido suave, reporte de apariciones, 4 temas listos, PIN para la configuración y duración por vista en el modo TV."],["1.5.0","Presentación: más tiempo para Platino y Oro, lema opcional; modo TV: fondo animado premium."],["1.4.3","Modo TV: la vista Presentación (con los círculos que crecen) se agrega automáticamente a la rotación y va primero."],["1.4.2","Modo TV: los círculos de la Presentación usan un método compatible con más navegadores y TVs, y se limpiaron estilos que se pisaban."],["1.4.1","Presentación: los círculos que crecen ahora se centran siempre en el logo (también en modo TV) y son tres ondas."],["1.4.0","Modo TV limpio: sin títulos, menús ni textos; solo auspiciadores a pantalla completa, con una animación de entrada distinta en cada rotación y opción de mostrar nombres."],["1.3.1","Botones visibles de Modo TV, Configuración y Guía debajo del menú de vistas."],["1.3.0","Guía de inicio rápido, versión visible, vista Presentación, 5 animaciones de entrada (y aleatoria) y destello brillante."],["1.2.0","Fondo de la página y de los cuadros."],["1.1.0","Panel de configuración, modo TV y Anillo 3D."],["1.0.0","Muro inicial: Individual, En línea, Mosaico y Ajedrez."]],AM={giro:"in",zoom:"az",slide:"as",rebote:"ab",flip:"af"},TI=["Platino","Oro","Plata"];
-let presT,presI=0;
-function presShow(){const o=D.map((_,i)=>i).filter(i=>!D[i].dup).sort((a,b)=>TI.indexOf(D[a].t)-TI.indexOf(D[b].t)),i=o[presI++%o.length],s=D[i];chime(s.t);track(s.n,(Math.max(C.speed,1.5)+1.8)*(C.tierTime===false?1:[1.6,1.25,1][Math.max(TI.indexOf(s.t),0)]));wall.innerHTML="";const d=document.createElement("div");d.className="pres t"+Math.max(TI.indexOf(s.t),0);d.style.setProperty("--h",s.h);ringVars(d.style,s);const pw=document.createElement("div");pw.className="pw";const tr=Math.max(TI.indexOf(s.t),0);pw.innerHTML='<i class="halo"></i>'+(tr<2?'<i class="halo h2"></i>':'')+(tr<1?'<i class="halo h3"></i>':'');const sl=slot(i);sl.classList.add("pl");pw.appendChild(sl);d.appendChild(pw);const h=document.createElement("h2");[...s.n].forEach((c,k)=>{const x=document.createElement("span");x.textContent=c===" "?"\u00a0":c;x.style.animationDelay=.5+k*.045+"s";h.appendChild(x)});const g=document.createElement("div");g.className="tg";g.textContent=s.host?"Anfitrión":"Auspiciador "+s.t;d.append(h,g);if(s.m){const m=document.createElement("div");m.className="mt";m.textContent=s.m;d.appendChild(m)}if(s.u&&C.qr!==false&&window.QRCode){const q=document.createElement("div");q.className="qr";d.appendChild(q);d.classList.add("q");try{new QRCode(q,{text:s.u,width:96,height:96,colorDark:"#111111",colorLight:"#ffffff"})}catch(e){}}wall.appendChild(d);presT=setTimeout(presShow,(Math.max(C.speed,1.5)*1000+1800)*(C.tierTime===false?1:[1.6,1.25,1][Math.max(TI.indexOf(s.t),0)]))}
-function guide(){const M=$("M");M.innerHTML=`<div class="card"><h2>Guía de inicio rápido</h2><small style="color:var(--mut)">Versión ${VER}</small><h4>En 5 pasos</h4><ol><li><b>Elige una vista</b> con los botones de arriba: Individual, En línea, Mosaico, Ajedrez, Anillo 3D o Presentación.</li><li><b>Personaliza</b> con el botón ⚙: textos, colores, fondos, animaciones y velocidad.</li><li><b>Carga tus auspiciadores</b> en ⚙ → Auspiciadores: nombre, nivel, color y su logo (mejor PNG con fondo transparente).</li><li><b>Modo TV:</b> ⚙ → «Iniciar modo TV». Rota solo entre las vistas que elijas. Esc para salir.</li><li><b>Comparte la configuración</b> copiando el JSON del panel.</li><li><b>Extras:</b> temas listos, PIN, QR y lema por auspiciador, sonido suave, duración por vista en TV y reporte de apariciones (todo en ⚙).</li></ol><h4>Atajos</h4><ul><li>← → cambian de logo en Individual y En línea.</li><li>Pasa el cursor sobre un logo para el efecto 3D.</li><li>Esc sale del modo TV; mueve el mouse para ver el botón de salida.</li></ul><h4>Historial de versiones</h4><ul>${LOG.map(([v,t])=>`<li><b>v${v}</b> · ${t}</li>`).join("")}</ul><div style="margin-top:18px"><button class="btn pri" id="gok">Entendido</button></div></div>`;M.classList.add("open");const c=()=>M.classList.remove("open");$("gok").onclick=c;M.onclick=e=>{if(e.target===M)c()}}
-$("help").onclick=$("help2").onclick=guide;$("vtag").textContent="v"+VER;$("ver").textContent="v"+VER;
-const rer=()=>{clearTimeout(rt);rt=setTimeout(render,200)};
-function go(d){const n=L.length||D.length;idx=(idx+d+n)%n;place();chime(D[L[idx]||0].t)}
-function tick(){clearInterval(timer);timer=setInterval(()=>{if((!hover||tv)&&isCar()){go(1);track(D[L[idx]||0].n,C.speed)}},C.speed*1000)}
-function apply(){$("h1").textContent=C.title;$("sub").textContent=C.sub;document.title=C.title;document.documentElement.style.setProperty("--gold",C.accent);
-const R=document.documentElement.style,lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
-if(C.bg){const l=lum(C.bg)>.5,m=l?"#000":"#fff";R.setProperty("--bg",C.bg);R.setProperty("--bg2",`color-mix(in srgb,${C.bg},${m} 8%)`);R.setProperty("--sq1",`color-mix(in srgb,${C.bg},${m} 5%)`);R.setProperty("--sq2",`color-mix(in srgb,${C.bg},${m} 14%)`);R.setProperty("--tx",l?"#16171d":"#f4f1ea");R.setProperty("--mut",l?"#5d6274":"#9aa0b4")}else["--bg","--bg2","--sq1","--sq2","--tx","--mut"].forEach(p=>R.removeProperty(p));
-let bgv="",tx="";const tc=C.tileColor;
-if(C.tileBg==="color"){bgv=`linear-gradient(145deg,${tc},color-mix(in srgb,${tc},#000 35%))`;tx=lum(tc)>.6?"#16171d":"#f4f1ea"}else if(C.tileBg==="white"){bgv="linear-gradient(145deg,#ffffff,#e8e4da)";tx="#16171d"}else if(C.tileBg==="glass")bgv="linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.04))";
-bgv?R.setProperty("--tbg",bgv):R.removeProperty("--tbg");tx?R.setProperty("--ttx",tx):R.removeProperty("--ttx");
-R.setProperty("--an",AM[C.anim]||"in");document.body.classList.toggle("shine",!!C.shine);document.body.classList.toggle("flat",!!C.flat);R.setProperty("--rs",C.ringSize||1.6);buildD();bgApply();hostApply();
-if(C.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",C.theme);save()}
-const nav=$("nav");MODES.forEach(([k,l])=>{const b=document.createElement("button");b.textContent=l;b.dataset.k=k;b.onclick=()=>{mode=C.mode=k;apply();sync();render()};nav.appendChild(b)});
-const sync=()=>[...nav.children].forEach(b=>b.classList.toggle("on",b.dataset.k===mode));
+<script>if(!window.structuredClone)window.structuredClone=function(o){return JSON.parse(JSON.stringify(o))};
+if(!String.prototype.padStart)String.prototype.padStart=function(n,c){var t=String(this);c=c||" ";while(t.length<n)t=c+t;return t};
+if(!Object.entries)Object.entries=function(o){return Object.keys(o).map(function(k){return[k,o[k]]})};
+if(!Array.prototype.findIndex)Array.prototype.findIndex=function(f){for(var i=0;i<this.length;i++)if(f(this[i],i,this))return i;return-1};
+if(!Array.prototype.includes)Array.prototype.includes=function(v){return this.indexOf(v)>-1};
+if(!Array.from)Array.from=function(a,f){var r=[],n=a.length==null?0:a.length,i;for(i=0;i<n;i++)r.push(f?f(a[i],i):a[i]);return r};
+
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+var __read = (this && this.__read) || function (o, n) {
+    var m = typeof Symbol === "function" && o[Symbol.iterator];
+    if (!m) return o;
+    var i = m.call(o), r, ar = [], e;
+    try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+    }
+    catch (error) { e = { error: error }; }
+    finally {
+        try {
+            if (r && !r.done && (m = i["return"])) m.call(i);
+        }
+        finally { if (e) throw e.error; }
+    }
+    return ar;
+};
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
+var __values = (this && this.__values) || function(o) {
+    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+    if (m) return m.call(o);
+    if (o && typeof o.length === "number") return {
+        next: function () {
+            if (o && i >= o.length) o = void 0;
+            return { value: o && o[i++], done: !o };
+        }
+    };
+    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+};
+var MODES = [["individual", "Individual"], ["linea", "En línea"], ["mosaico", "Mosaico"], ["ajedrez", "Ajedrez"], ["anillo", "Anillo 3D"], ["presentacion", "Presentación"]];
+var NM = ["Aurora Bank", "Nexo Telecom", "Volta Energy", "Andes Motors", "Solaris Foods", "Kairos Capital", "Zenit Tech", "Orbita Media", "Lumen Salud", "Terra Agro", "Vértice Seguros", "Pampa Brew"], HU = [210, 265, 45, 8, 32, 285, 190, 330, 150, 110, 240, 20];
+var DEF = { fx: "particulas", anim: "giro", shine: true, bg: "", tileBg: "hue", tileColor: "#1c2340", title: "Muro de Auspiciadores", sub: "Elige cómo quieres verlos", accent: "#d9b76a", theme: "auto", tilt: 1, speed: 2.8, tvSecs: 12, tvModes: ["presentacion", "linea", "mosaico", "ajedrez", "anillo", "individual"], mode: "linea", sp: NM.map(function (n, i) { return ({ n: n, t: i < 2 ? "Platino" : i < 6 ? "Oro" : "Plata", h: HU[i], img: "" }); }) };
+var C;
+try {
+    C = __assign(__assign({}, DEF), JSON.parse(localStorage.getItem("muro") || "{}"));
+}
+catch (e) {
+    C = JSON.parse(JSON.stringify(DEF));
+}
+if (!C.mig) {
+    if (!C.tvModes.includes("presentacion"))
+        C.tvModes.unshift("presentacion");
+    C.mig = 1;
+}
+var mode = C.mode, idx = 0, timer, hover = false, tv = false, tvT, tvI = 0, rt;
+var $ = function (id) { return document.getElementById(id); }, wall = $("wall"), P = $("P");
+var save = function () { try {
+    localStorage.setItem("muro", JSON.stringify(C));
+}
+catch (e) { } cloudSave(); };
+var shapes = [function (c) { return "<circle cx=\"50\" cy=\"50\" r=\"44\" ".concat(c, "/>"); }, function (c) { return "<polygon points=\"50,5 92,28 92,72 50,95 8,72 8,28\" ".concat(c, "/>"); }, function (c) { return "<polygon points=\"50,4 96,50 50,96 4,50\" ".concat(c, "/>"); }, function (c) { return "<rect x=\"8\" y=\"8\" width=\"84\" height=\"84\" rx=\"20\" ".concat(c, "/>"); }];
+function logo(i) { var s = D[i]; if (s.img)
+    return "<img class=\"logo\" src=\"".concat(s.img, "\" alt=\"\">"); return "<svg class=\"logo\" viewBox=\"0 0 100 100\">".concat(shapes[i % 4]('fill="rgba(255,255,255,.12)" stroke="' + C.accent + '" stroke-width="2.5"'), "<text x=\"50\" y=\"62\" text-anchor=\"middle\" font-family=\"Georgia,serif\" font-size=\"36\" style=\"fill:var(--ttx,#f4f1ea)\" font-weight=\"700\">").concat((s.n || "?").slice(0, 2).toUpperCase(), "</text></svg>"); }
+function tile(i) {
+    var s = D[i], el = document.createElement("div");
+    el.className = "tile";
+    el.style.setProperty("--d", (Math.random() * 4).toFixed(1) + "s");
+    el.style.setProperty("--h", s.h);
+    ringVars(el.style, s);
+    var b = document.createElement("b");
+    b.textContent = s.n;
+    var t = document.createElement("small");
+    t.textContent = s.t;
+    el.innerHTML = logo(i);
+    el.append(b, t);
+    el.addEventListener("pointermove", function (e) {
+        var r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, k = 26 * C.tilt;
+        el.style.setProperty("--ry", (x - .5) * k + "deg");
+        el.style.setProperty("--rx", (.5 - y) * k + "deg");
+        el.style.setProperty("--gx", x * 100 + "%");
+        el.style.setProperty("--gy", y * 100 + "%");
+        el.style.setProperty("--go", 1);
+    });
+    el.addEventListener("pointerleave", function () { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); el.style.setProperty("--go", 0); });
+    return el;
+}
+function slot(i, cls) { var s = document.createElement("div"); s.className = "slot " + (cls || ""); s.appendChild(tile(i)); return s; }
+var isCar = function () { return mode === "individual" || mode === "linea"; };
+function place() {
+    if (!isCar())
+        return;
+    var W = wall.clientWidth, one = mode === "individual", w = tv ? (one ? Math.min(W * .7, innerHeight * .62) : Math.min(W * .3, innerHeight * .5)) : (one ? Math.min(W * .7, 340) : Math.min(W * .42, 230)), n = L.length;
+    wall.style.setProperty("--w", w + "px");
+    __spreadArray([], __read(wall.children), false).forEach(function (s, i) {
+        var d = i - idx;
+        if (d > n / 2)
+            d -= n;
+        if (d < -n / 2)
+            d += n;
+        var a = Math.abs(d);
+        s.classList.toggle("act", d === 0);
+        if (one) {
+            s.style.transform = "translate(-50%,-50%) translateX(".concat(d * 60, "%) rotateY(").concat(-d * 70, "deg) scale(").concat(d ? .6 : 1.12, ")");
+            s.style.opacity = a ? 0 : 1;
+            s.style.pointerEvents = a ? "none" : "auto";
+        }
+        else {
+            s.style.transform = "translate(-50%,-50%) translateX(".concat(d * w * .78, "px) translateZ(").concat(-a * 140, "px) rotateY(").concat(-Math.sign(d) * Math.min(a, 1) * 48, "deg)");
+            s.style.opacity = a > 2 ? 0 : 1 - a * .22;
+            s.style.zIndex = 10 - a;
+            s.style.pointerEvents = a > 2 ? "none" : "auto";
+        }
+    });
+}
+function render() {
+    clearInterval(rotT);
+    var G = null, T = { linea: 9, mosaico: 12, ajedrez: 24, anillo: 10 }[mode] || 0, cc = mode === "mosaico" ? (innerWidth <= 700 ? 2 : 4) : mode === "ajedrez" ? 6 : 0;
+    if (tv && (mode === "mosaico" || mode === "ajedrez")) {
+        G = gdims(D.length);
+        T = G.c * G.r;
+        cc = G.c;
+    }
+    L = T ? expand(T, cc) : D.map(function (_, i) { return i; });
+    if (G && L.length > T)
+        L = L.slice(0, T);
+    var n = L.length;
+    clearTimeout(presT);
+    if (!tv)
+        presI = 0;
+    if (C.anim === "azar")
+        document.documentElement.style.setProperty("--an", ["in", "az", "as", "ab", "af"][Math.random() * 5 | 0]);
+    wall.innerHTML = "";
+    wall.className = "wall";
+    wall.style.removeProperty("--w");
+    wall.style.gridTemplateColumns = "";
+    wall.style.gridTemplateRows = "";
+    $("pv").classList.toggle("hide", !isCar());
+    $("nx").classList.toggle("hide", !isCar());
+    idx %= Math.max(n, 1);
+    if (isCar()) {
+        wall.classList.add("car");
+        L.forEach(function (si, i) { var s = slot(si); s.onclick = function () { idx = i; place(); }; wall.appendChild(s); });
+        place();
+    }
+    else if (mode === "mosaico") {
+        wall.classList.add("mos");
+        if (G) {
+            wall.style.gridTemplateColumns = "repeat(" + G.c + ",1fr)";
+            wall.style.gridTemplateRows = "repeat(" + G.r + ",1fr)";
+        }
+        L.forEach(function (si, i) { var s = D[si], e = slot(si, "in" + ((s.t === "Platino" || (s.host && !s.dup)) ? " p" : "")); e.style.animationDelay = i * 70 + "ms"; wall.appendChild(e); });
+        startRot();
+    }
+    else if (mode === "ajedrez") {
+        wall.classList.add("chess");
+        var cols_1 = G ? G.c : 6, rows = G ? G.r : Math.ceil(n / 6);
+        wall.style.gridTemplateColumns = "repeat(" + cols_1 + ",1fr)";
+        if (G)
+            wall.style.gridTemplateRows = "repeat(" + rows + ",1fr)";
+        L.forEach(function (si, k) { var r = Math.floor(k / cols_1), c = k % cols_1, e = slot(si, "in" + ((r + c) % 2 ? " alt" : "")); e.style.animationDelay = k * 40 + "ms"; wall.appendChild(e); });
+        startRot();
+    }
+    else if (mode === "presentacion") {
+        presShow();
+    }
+    else {
+        wall.classList.add("ringwrap");
+        var w = Math.min(wall.clientWidth * .3, tv ? innerHeight * .34 : 200), R_1 = Math.max(w / 2 / Math.tan(Math.PI / Math.max(n, 3)) + 30, w * 1.1), ring_1 = document.createElement("div");
+        ring_1.className = "ring";
+        ring_1.style.setProperty("--spd", Math.max(C.speed, 1) * 9 + "s");
+        wall.style.setProperty("--w", w + "px");
+        L.forEach(function (si, i) { var s = slot(si); s.style.transform = "rotateY(".concat(i * 360 / n, "deg) translateZ(").concat(R_1, "px)"); ring_1.appendChild(s); });
+        wall.appendChild(ring_1);
+    }
+}
+var VER = "1.14.0", LOG = [["1.14.0", "Mosaico y Ajedrez ocupan toda la pantalla en modo TV (marcas duplicadas si son pocas), logos mucho más grandes dentro de sus cuadros y rotación automática de marcas entre las casillas con efecto de giro."], ["1.13.0", "Compatibilidad con TVs y navegadores antiguos en la versión de GitHub, aviso en pantalla si hay un error, foco visible para control remoto y enlace ?tv=1 que abre directo en modo TV."], ["1.12.1", "Campo para escribir la ruta o enlace del logo de cada auspiciador (por ejemplo logos/cocacola.png)."], ["1.12.0", "Versión para GitHub Pages: carga config.json del repositorio y botón para descargar config.json con tus cambios."], ["1.11.0", "Guardado en la nube (configuración y logos se ven igual en cualquier equipo), color de anillo propio por auspiciador (auto desde el logo o elegido a mano), anillos de luz más grandes con control de tamaño."], ["1.10.0", "Logo del anfitrión repetido entre los auspiciadores en todas las vistas (individual, en línea, mosaico, ajedrez, anillo y presentación), favicon con el logo del anfitrión y corrección: el carrusel en línea ya no se queda detenido."], ["1.9.0", "Anillo de luz con el color de cada auspiciador: en línea/individual (marco pulsante del logo activo) y en Presentación (ondas, foco y marco; 3 ondas Platino, 2 Oro, 1 Plata)."], ["1.8.1", "Intercalado en diagonal también en Ajedrez y tema listo Muro de prensa."], ["1.8.0", "Auspiciadores repetidos intercalados (en diagonal), fondo con imagen o carrusel de imágenes, estilo muro de prensa y logo/marca del anfitrión."], ["1.7.0", "Opción para repetir auspiciadores y llenar la pantalla cuando son pocos (en línea, mosaico, ajedrez y anillo)."], ["1.6.1", "Favicon (icono de la pestaña) agregado."], ["1.6.0", "QR y enlace por auspiciador, sonido suave, reporte de apariciones, 4 temas listos, PIN para la configuración y duración por vista en el modo TV."], ["1.5.0", "Presentación: más tiempo para Platino y Oro, lema opcional; modo TV: fondo animado premium."], ["1.4.3", "Modo TV: la vista Presentación (con los círculos que crecen) se agrega automáticamente a la rotación y va primero."], ["1.4.2", "Modo TV: los círculos de la Presentación usan un método compatible con más navegadores y TVs, y se limpiaron estilos que se pisaban."], ["1.4.1", "Presentación: los círculos que crecen ahora se centran siempre en el logo (también en modo TV) y son tres ondas."], ["1.4.0", "Modo TV limpio: sin títulos, menús ni textos; solo auspiciadores a pantalla completa, con una animación de entrada distinta en cada rotación y opción de mostrar nombres."], ["1.3.1", "Botones visibles de Modo TV, Configuración y Guía debajo del menú de vistas."], ["1.3.0", "Guía de inicio rápido, versión visible, vista Presentación, 5 animaciones de entrada (y aleatoria) y destello brillante."], ["1.2.0", "Fondo de la página y de los cuadros."], ["1.1.0", "Panel de configuración, modo TV y Anillo 3D."], ["1.0.0", "Muro inicial: Individual, En línea, Mosaico y Ajedrez."]], AM = { giro: "in", zoom: "az", slide: "as", rebote: "ab", flip: "af" }, TI = ["Platino", "Oro", "Plata"];
+var presT, presI = 0;
+function presShow() { var o = D.map(function (_, i) { return i; }).filter(function (i) { return !D[i].dup; }).sort(function (a, b) { return TI.indexOf(D[a].t) - TI.indexOf(D[b].t); }), i = o[presI++ % o.length], s = D[i]; chime(s.t); track(s.n, (Math.max(C.speed, 1.5) + 1.8) * (C.tierTime === false ? 1 : [1.6, 1.25, 1][Math.max(TI.indexOf(s.t), 0)])); wall.innerHTML = ""; var d = document.createElement("div"); d.className = "pres t" + Math.max(TI.indexOf(s.t), 0); d.style.setProperty("--h", s.h); ringVars(d.style, s); var pw = document.createElement("div"); pw.className = "pw"; var tr = Math.max(TI.indexOf(s.t), 0); pw.innerHTML = '<i class="halo"></i>' + (tr < 2 ? '<i class="halo h2"></i>' : '') + (tr < 1 ? '<i class="halo h3"></i>' : ''); var sl = slot(i); sl.classList.add("pl"); pw.appendChild(sl); d.appendChild(pw); var h = document.createElement("h2"); __spreadArray([], __read(s.n), false).forEach(function (c, k) { var x = document.createElement("span"); x.textContent = c === " " ? "\u00a0" : c; x.style.animationDelay = .5 + k * .045 + "s"; h.appendChild(x); }); var g = document.createElement("div"); g.className = "tg"; g.textContent = s.host ? "Anfitrión" : "Auspiciador " + s.t; d.append(h, g); if (s.m) {
+    var m = document.createElement("div");
+    m.className = "mt";
+    m.textContent = s.m;
+    d.appendChild(m);
+} if (s.u && C.qr !== false && window.QRCode) {
+    var q = document.createElement("div");
+    q.className = "qr";
+    d.appendChild(q);
+    d.classList.add("q");
+    try {
+        new QRCode(q, { text: s.u, width: 96, height: 96, colorDark: "#111111", colorLight: "#ffffff" });
+    }
+    catch (e) { }
+} wall.appendChild(d); presT = setTimeout(presShow, (Math.max(C.speed, 1.5) * 1000 + 1800) * (C.tierTime === false ? 1 : [1.6, 1.25, 1][Math.max(TI.indexOf(s.t), 0)])); }
+function guide() { var M = $("M"); M.innerHTML = "<div class=\"card\"><h2>Gu\u00EDa de inicio r\u00E1pido</h2><small style=\"color:var(--mut)\">Versi\u00F3n ".concat(VER, "</small><h4>En 5 pasos</h4><ol><li><b>Elige una vista</b> con los botones de arriba: Individual, En l\u00EDnea, Mosaico, Ajedrez, Anillo 3D o Presentaci\u00F3n.</li><li><b>Personaliza</b> con el bot\u00F3n \u2699: textos, colores, fondos, animaciones y velocidad.</li><li><b>Carga tus auspiciadores</b> en \u2699 \u2192 Auspiciadores: nombre, nivel, color y su logo (mejor PNG con fondo transparente).</li><li><b>Modo TV:</b> \u2699 \u2192 \u00ABIniciar modo TV\u00BB. Rota solo entre las vistas que elijas. Esc para salir.</li><li><b>Comparte la configuraci\u00F3n</b> copiando el JSON del panel.</li><li><b>Extras:</b> temas listos, PIN, QR y lema por auspiciador, sonido suave, duraci\u00F3n por vista en TV y reporte de apariciones (todo en \u2699).</li></ol><h4>Atajos</h4><ul><li>\u2190 \u2192 cambian de logo en Individual y En l\u00EDnea.</li><li>Pasa el cursor sobre un logo para el efecto 3D.</li><li>Esc sale del modo TV; mueve el mouse para ver el bot\u00F3n de salida.</li></ul><h4>Historial de versiones</h4><ul>").concat(LOG.map(function (_a) {
+    var _b = __read(_a, 2), v = _b[0], t = _b[1];
+    return "<li><b>v".concat(v, "</b> \u00B7 ").concat(t, "</li>");
+}).join(""), "</ul><div style=\"margin-top:18px\"><button class=\"btn pri\" id=\"gok\">Entendido</button></div></div>"); M.classList.add("open"); var c = function () { return M.classList.remove("open"); }; $("gok").onclick = c; M.onclick = function (e) { if (e.target === M)
+    c(); }; }
+$("help").onclick = $("help2").onclick = guide;
+$("vtag").textContent = "v" + VER;
+$("ver").textContent = "v" + VER;
+var rer = function () { clearTimeout(rt); rt = setTimeout(render, 200); };
+function go(d) { var n = L.length || D.length; idx = (idx + d + n) % n; place(); chime(D[L[idx] || 0].t); }
+function tick() { clearInterval(timer); timer = setInterval(function () { if ((!hover || tv) && isCar()) {
+    go(1);
+    track(D[L[idx] || 0].n, C.speed);
+} }, C.speed * 1000); }
+function apply() {
+    $("h1").textContent = C.title;
+    $("sub").textContent = C.sub;
+    document.title = C.title;
+    document.documentElement.style.setProperty("--gold", C.accent);
+    var R = document.documentElement.style, lum = function (h) { var n = parseInt(h.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
+    if (C.bg) {
+        var l = lum(C.bg) > .5, m = l ? "#000" : "#fff";
+        R.setProperty("--bg", C.bg);
+        R.setProperty("--bg2", "color-mix(in srgb,".concat(C.bg, ",").concat(m, " 8%)"));
+        R.setProperty("--sq1", "color-mix(in srgb,".concat(C.bg, ",").concat(m, " 5%)"));
+        R.setProperty("--sq2", "color-mix(in srgb,".concat(C.bg, ",").concat(m, " 14%)"));
+        R.setProperty("--tx", l ? "#16171d" : "#f4f1ea");
+        R.setProperty("--mut", l ? "#5d6274" : "#9aa0b4");
+    }
+    else
+        ["--bg", "--bg2", "--sq1", "--sq2", "--tx", "--mut"].forEach(function (p) { return R.removeProperty(p); });
+    var bgv = "", tx = "";
+    var tc = C.tileColor;
+    if (C.tileBg === "color") {
+        bgv = "linear-gradient(145deg,".concat(tc, ",color-mix(in srgb,").concat(tc, ",#000 35%))");
+        tx = lum(tc) > .6 ? "#16171d" : "#f4f1ea";
+    }
+    else if (C.tileBg === "white") {
+        bgv = "linear-gradient(145deg,#ffffff,#e8e4da)";
+        tx = "#16171d";
+    }
+    else if (C.tileBg === "glass")
+        bgv = "linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.04))";
+    bgv ? R.setProperty("--tbg", bgv) : R.removeProperty("--tbg");
+    tx ? R.setProperty("--ttx", tx) : R.removeProperty("--ttx");
+    R.setProperty("--an", AM[C.anim] || "in");
+    document.body.classList.toggle("shine", !!C.shine);
+    document.body.classList.toggle("flat", !!C.flat);
+    R.setProperty("--rs", C.ringSize || 1.6);
+    buildD();
+    bgApply();
+    hostApply();
+    if (C.theme === "auto")
+        document.documentElement.removeAttribute("data-theme");
+    else
+        document.documentElement.setAttribute("data-theme", C.theme);
+    save();
+}
+var nav = $("nav");
+MODES.forEach(function (_a) {
+    var _b = __read(_a, 2), k = _b[0], l = _b[1];
+    var b = document.createElement("button");
+    b.textContent = l;
+    b.dataset.k = k;
+    b.onclick = function () { mode = C.mode = k; apply(); sync(); render(); };
+    nav.appendChild(b);
+});
+var sync = function () { return __spreadArray([], __read(nav.children), false).forEach(function (b) { return b.classList.toggle("on", b.dataset.k === mode); }); };
 /* panel */
-const E=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
-function panel(){P.innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:18px">Configuración <small style="color:var(--mut);font-weight:400">v${VER}</small></b><button class="btn" id="cl">Cerrar</button></div>
-<div style="font-size:12px;color:var(--mut);margin-top:8px">${cloudMsg()}</div><h3>Textos</h3><label>Título</label><input type="text" data-k="title" value="${E(C.title)}"><label>Subtítulo</label><input type="text" data-k="sub" value="${E(C.sub)}">
-<h3>Anfitrión (tu marca)</h3><label>Nombre</label><input type="text" data-h="name" value="${E((C.host||{}).name||"")}"><div class="row" style="margin-top:8px"><label class="btn" style="margin:0">Logo<input type="file" accept="image/*" id="hf" hidden></label>${(C.host||{}).img?'<button class="btn" id="hx">Quitar logo</button>':""}</div><label>Posición</label><select data-k="hostPos">${[["tl","Arriba izquierda"],["tc","Arriba centro"],["tr","Arriba derecha"],["bl","Abajo izquierda"],["bc","Abajo centro"],["br","Abajo derecha"]].map(([v,l])=>`<option value="${v}"${(C.hostPos||"tl")===v?" selected":""}>${l}</option>`).join("")}</select><label>Tamaño (${C.hostSize||80})</label><input type="range" data-k="hostSize" min="40" max="200" value="${C.hostSize||80}"><label class="chk"><input type="checkbox" data-k="hostTile"${C.hostTile!==false?" checked":""}>Repetir el logo del anfitrión entre los auspiciadores (todas las vistas)</label><label>Repetir cada (${C.hostEvery||3}) auspiciadores</label><input type="range" data-k="hostEvery" min="2" max="8" value="${C.hostEvery||3}">
-<label>Color del anillo del anfitrión</label><input type="color" data-h="rc" value="${(C.host||{}).rc||"#d9b76a"}">
-<h3>Seguridad</h3><label>PIN para proteger esta configuración (opcional)</label><input type="text" inputmode="numeric" data-k="pin" value="${E(C.pin||"")}">
-<h3>Apariencia</h3><label>Temas listos</label><div class="row">${Object.entries(TH).map(([k,v])=>`<button class="btn" data-th="${k}">${v.nm}</button>`).join("")}</div><label>Color de acento</label><input type="color" data-k="accent" value="${C.accent}"><label>Tema</label><select data-k="theme">${[["auto","Automático"],["dark","Oscuro"],["light","Claro"]].map(([v,l])=>`<option value="${v}"${C.theme===v?" selected":""}>${l}</option>`).join("")}</select>
-<label>Fondo de la página</label><div class="row"><input type="color" data-k="bg" value="${C.bg||"#07080d"}"><button class="btn" id="bgx">Automático</button></div><label>Fondo de los cuadros</label><select data-k="tileBg">${[["hue","Color propio de cada auspiciador"],["color","Color único"],["white","Blanco (para logos con fondo)"],["glass","Cristal translúcido"]].map(([v,l])=>`<option value="${v}"${C.tileBg===v?" selected":""}>${l}</option>`).join("")}</select><label>Color único de los cuadros</label><input type="color" data-k="tileColor" value="${C.tileColor}"><label class="chk"><input type="checkbox" data-k="flat"${C.flat?" checked":""}>Muro de prensa (cuadros pegados, sin bordes redondeados)</label>
-<label>Fondo con imagen o carrusel de imágenes</label><div class="row"><label class="btn" style="margin:0">+ Imágenes<input type="file" accept="image/*" multiple id="bgf" hidden></label><button class="btn" id="bgc">Quitar todas</button></div><div class="row" style="margin-top:6px">${(C.bgImgs||[]).map((u,i)=>`<img src="${u}" alt="" data-bx="${i}" title="Toca para quitar" style="width:54px;height:36px;object-fit:cover;border-radius:6px;cursor:pointer">`).join("")}</div><label>Oscurecer imagen (${C.bgDim==null?.35:C.bgDim})</label><input type="range" data-k="bgDim" min="0" max=".85" step=".05" value="${C.bgDim==null?.35:C.bgDim}"><label>Segundos por imagen (${C.bgSecs||8})</label><input type="range" data-k="bgSecs" min="3" max="30" value="${C.bgSecs||8}">
-<label>Animación de entrada</label><select data-k="anim">${[["giro","Giro 3D"],["zoom","Zoom"],["slide","Deslizar"],["rebote","Rebote"],["flip","Voltear"],["azar","Aleatoria"]].map(([v,l])=>`<option value="${v}"${C.anim===v?" selected":""}>${l}</option>`).join("")}</select><label class="chk"><input type="checkbox" data-k="shine"${C.shine?" checked":""}>Destello brillante sobre los cuadros</label>
-<label>Tamaño de los anillos de luz (${C.ringSize||1.6})</label><input type="range" data-k="ringSize" min=".6" max="3" step=".1" value="${C.ringSize||1.6}"><label>Intensidad del efecto 3D (${C.tilt})</label><input type="range" data-k="tilt" min="0" max="2" step=".1" value="${C.tilt}"><label>Velocidad: segundos por logo (${C.speed})</label><input type="range" data-k="speed" min="1" max="8" step=".2" value="${C.speed}">
-<label class="chk"><input type="checkbox" data-k="fill"${C.fill!==false?" checked":""}>Repetir auspiciadores para llenar la pantalla (si son pocos)</label><label>Vista inicial</label><select data-k="mode">${MODES.map(([v,l])=>`<option value="${v}"${C.mode===v?" selected":""}>${l}</option>`).join("")}</select>
-<h3>Modo TV (automático)</h3><label>Segundos por vista (${C.tvSecs})</label><input type="range" data-k="tvSecs" min="5" max="40" value="${C.tvSecs}"><label>Vistas incluidas</label>${MODES.map(([v,l])=>`<div class="row" style="justify-content:space-between"><label class="chk"><input type="checkbox" data-m="${v}"${C.tvModes.includes(v)?" checked":""}>${l}</label><span style="font-size:12px;color:var(--mut)">seg <input type="number" min="3" max="300" data-dm="${v}" value="${(C.tvDur&&C.tvDur[v])||C.tvSecs}" style="width:62px;background:transparent;border:1px solid var(--line);border-radius:6px;padding:3px"></span></div>`).join("")}<label>Fondo animado en TV</label><select data-k="fx">${[["particulas","Partículas doradas"],["luces","Luces en movimiento"],["none","Ninguno"]].map(([v,l])=>`<option value="${v}"${C.fx===v?" selected":""}>${l}</option>`).join("")}</select><label class="chk"><input type="checkbox" data-k="qr"${C.qr!==false?" checked":""}>Mostrar código QR en Presentación</label><label class="chk"><input type="checkbox" data-k="snd"${C.snd?" checked":""}>Sonido suave al aparecer cada logo</label><br><label class="chk"><input type="checkbox" data-k="tierTime"${C.tierTime!==false?" checked":""}>Más tiempo a Platino y Oro en Presentación</label><br><label class="chk"><input type="checkbox" data-k="tvNames"${C.tvNames!==false?" checked":""}>Mostrar nombres de auspiciadores en TV</label><div style="margin-top:10px"><button class="btn pri" id="tvgo">▶ Iniciar modo TV</button></div>
-<h3>Auspiciadores</h3>${C.sp.map((s,i)=>`<div class="sp"><input type="text" data-i="${i}" data-f="n" value="${E(s.n)}" placeholder="Nombre"><select data-i="${i}" data-f="t">${["Platino","Oro","Plata"].map(t=>`<option${s.t===t?" selected":""}>${t}</option>`).join("")}</select><input type="range" data-i="${i}" data-f="h" min="0" max="360" value="${s.h}" title="Color"><input type="text" style="grid-column:1/3" data-i="${i}" data-f="m" value="${E(s.m||"")}" placeholder="Lema o mensaje (opcional)"><input type="text" style="grid-column:1/3" data-i="${i}" data-f="u" value="${E(s.u||"")}" placeholder="Enlace para el QR, ej. https://..."><input type="text" style="grid-column:1/3" data-i="${i}" data-f="img" value="${E((s.img||"").slice(0,5)==="data:"?"":(s.img||""))}" placeholder="Ruta o enlace del logo, ej. logos/cocacola.png"><div class="row" style="grid-column:1/3"><span style="font-size:12px;color:var(--mut)">Anillo de luz</span><input type="color" data-i="${i}" data-f="rc" value="${rcOf(s)}"><button class="btn" data-ar="${i}">Auto del logo</button></div><div class="row"><label class="btn" style="margin:0">Logo<input type="file" accept="image/*" data-i="${i}" hidden></label>${s.img?`<button class="btn" data-x="${i}">Quitar</button>`:""}<button class="btn" data-d="${i}">🗑</button></div></div>`).join("")}<button class="btn" id="add">+ Agregar auspiciador</button>
-<h3>Reporte de apariciones</h3><table style="width:100%;font-size:12px;border-collapse:collapse"><tr style="color:var(--mut);text-align:left"><th>Auspiciador</th><th>Veces</th><th>Tiempo</th></tr>${C.sp.map(s=>{const r=REP[s.n]||{n:0,s:0};return`<tr><td>${E(s.n)}</td><td>${r.n}</td><td>${Math.floor(r.s/60)}m ${r.s%60}s</td></tr>`}).join("")}</table><button class="btn" id="rrep" style="margin-top:8px">Reiniciar reporte</button>
-<h3>Datos (JSON)</h3><textarea id="js">${E(JSON.stringify({...C,sp:C.sp.map(s=>({...s,img:s.img?"(imagen)":""}))},null,1))}</textarea><div class="row" style="margin-top:8px"><button class="btn" id="exj">⬇ Descargar config.json (GitHub)</button><button class="btn" id="imp">Aplicar JSON</button><button class="btn" id="rst">Restablecer</button></div>`;
-$("cl").onclick=()=>P.classList.remove("open");$("bgx").onclick=()=>{C.bg="";apply();panel();rer()};$("rrep").onclick=()=>{REP={};try{localStorage.removeItem("muro_rep")}catch(e){}panel()};$("bgc").onclick=()=>{C.bgImgs=[];apply();panel()};$("exj").onclick=expCfg;if($("hx"))$("hx").onclick=()=>{C.host.img="";apply();panel()};$("tvgo").onclick=tvStart;
-$("add").onclick=()=>{C.sp.push({n:"Nuevo auspiciador",t:"Plata",h:Math.floor(Math.random()*360),img:""});apply();panel();render()};
-$("rst").onclick=()=>{C=JSON.parse(JSON.stringify(DEF));mode=C.mode;apply();sync();panel();render();tick()};
-$("imp").onclick=()=>{try{const j=JSON.parse($("js").value);j.sp=(j.sp||C.sp).map((s,i)=>({...s,img:s.img==="(imagen)"?(C.sp[i]||{}).img||"":s.img}));C={...C,...j};apply();sync();panel();render();tick()}catch(e){$("js").value="JSON inválido: "+e.message}}}
-P.addEventListener("input",e=>{const t=e.target,k=t.dataset.k,i=t.dataset.i;
-if(k){C[k]=t.type==="range"?+t.value:t.type==="checkbox"?t.checked:t.value;if(k==="mode"){mode=t.value;sync()}apply();if(k==="speed")tick();if(["tilt","speed","tvSecs","bgDim","bgSecs","hostSize","hostEvery","ringSize"].includes(k))t.previousElementSibling.textContent=t.previousElementSibling.textContent.replace(/\([^)]*\)/,"("+t.value+")");rer()}
-else if(i!==undefined&&t.dataset.f){C.sp[i][t.dataset.f]=t.dataset.f==="h"?+t.value:t.value;save();rer()}
-else if(t.dataset.h){C.host=C.host||{};C.host[t.dataset.h]=t.value;apply()}
-else if(t.dataset.dm){C.tvDur=C.tvDur||{};C.tvDur[t.dataset.dm]=+t.value;save()}
-else if(t.dataset.m){C.tvModes=MODES.map(m=>m[0]).filter(m=>m===t.dataset.m?t.checked:C.tvModes.includes(m));save()}});
-P.addEventListener("change",e=>{const t=e.target;if(t.type!=="file"||!t.files[0]||t.id==="bgf"||t.id==="hf")return;const sp=C.sp[t.dataset.i];if(!sp)return;shrink(t.files[0],260,"image/png",1,(u,b)=>{domColor(u,rc=>{sp.rc=rc;upImg(u,b,w=>{sp.img=w;apply();panel();render()})})})});
-P.addEventListener("click",e=>{const d=e.target.dataset;if(d.th){Object.assign(C,{flat:false},TH[d.th].v);apply();panel();rer();return}if(d.bx!==undefined){C.bgImgs.splice(+d.bx,1);apply();panel();return}if(d.ar!==undefined){const q=C.sp[+d.ar];domColor(q.img,c=>{q.rc=c;apply();panel();rer()});return}if(d.d!==undefined&&C.sp.length>1){C.sp.splice(+d.d,1);apply();panel();render()}if(d.x!==undefined){C.sp[+d.x].img="";apply();panel();render()}});
-$("gear").onclick=openCfg;
+var E = function (s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); };
+function panel() {
+    P.innerHTML = "<div class=\"row\" style=\"justify-content:space-between\"><b style=\"font-size:18px\">Configuraci\u00F3n <small style=\"color:var(--mut);font-weight:400\">v".concat(VER, "</small></b><button class=\"btn\" id=\"cl\">Cerrar</button></div>\n<div style=\"font-size:12px;color:var(--mut);margin-top:8px\">").concat(cloudMsg(), "</div><h3>Textos</h3><label>T\u00EDtulo</label><input type=\"text\" data-k=\"title\" value=\"").concat(E(C.title), "\"><label>Subt\u00EDtulo</label><input type=\"text\" data-k=\"sub\" value=\"").concat(E(C.sub), "\">\n<h3>Anfitri\u00F3n (tu marca)</h3><label>Nombre</label><input type=\"text\" data-h=\"name\" value=\"").concat(E((C.host || {}).name || ""), "\"><div class=\"row\" style=\"margin-top:8px\"><label class=\"btn\" style=\"margin:0\">Logo<input type=\"file\" accept=\"image/*\" id=\"hf\" hidden></label>").concat((C.host || {}).img ? '<button class="btn" id="hx">Quitar logo</button>' : "", "</div><label>Posici\u00F3n</label><select data-k=\"hostPos\">").concat([["tl", "Arriba izquierda"], ["tc", "Arriba centro"], ["tr", "Arriba derecha"], ["bl", "Abajo izquierda"], ["bc", "Abajo centro"], ["br", "Abajo derecha"]].map(function (_a) {
+        var _b = __read(_a, 2), v = _b[0], l = _b[1];
+        return "<option value=\"".concat(v, "\"").concat((C.hostPos || "tl") === v ? " selected" : "", ">").concat(l, "</option>");
+    }).join(""), "</select><label>Tama\u00F1o (").concat(C.hostSize || 80, ")</label><input type=\"range\" data-k=\"hostSize\" min=\"40\" max=\"200\" value=\"").concat(C.hostSize || 80, "\"><label class=\"chk\"><input type=\"checkbox\" data-k=\"hostTile\"").concat(C.hostTile !== false ? " checked" : "", ">Repetir el logo del anfitri\u00F3n entre los auspiciadores (todas las vistas)</label><label>Repetir cada (").concat(C.hostEvery || 3, ") auspiciadores</label><input type=\"range\" data-k=\"hostEvery\" min=\"2\" max=\"8\" value=\"").concat(C.hostEvery || 3, "\">\n<label>Color del anillo del anfitri\u00F3n</label><input type=\"color\" data-h=\"rc\" value=\"").concat((C.host || {}).rc || "#d9b76a", "\">\n<h3>Seguridad</h3><label>PIN para proteger esta configuraci\u00F3n (opcional)</label><input type=\"text\" inputmode=\"numeric\" data-k=\"pin\" value=\"").concat(E(C.pin || ""), "\">\n<h3>Apariencia</h3><label>Temas listos</label><div class=\"row\">").concat(Object.entries(TH).map(function (_a) {
+        var _b = __read(_a, 2), k = _b[0], v = _b[1];
+        return "<button class=\"btn\" data-th=\"".concat(k, "\">").concat(v.nm, "</button>");
+    }).join(""), "</div><label>Color de acento</label><input type=\"color\" data-k=\"accent\" value=\"").concat(C.accent, "\"><label>Tema</label><select data-k=\"theme\">").concat([["auto", "Automático"], ["dark", "Oscuro"], ["light", "Claro"]].map(function (_a) {
+        var _b = __read(_a, 2), v = _b[0], l = _b[1];
+        return "<option value=\"".concat(v, "\"").concat(C.theme === v ? " selected" : "", ">").concat(l, "</option>");
+    }).join(""), "</select>\n<label>Fondo de la p\u00E1gina</label><div class=\"row\"><input type=\"color\" data-k=\"bg\" value=\"").concat(C.bg || "#07080d", "\"><button class=\"btn\" id=\"bgx\">Autom\u00E1tico</button></div><label>Fondo de los cuadros</label><select data-k=\"tileBg\">").concat([["hue", "Color propio de cada auspiciador"], ["color", "Color único"], ["white", "Blanco (para logos con fondo)"], ["glass", "Cristal translúcido"]].map(function (_a) {
+        var _b = __read(_a, 2), v = _b[0], l = _b[1];
+        return "<option value=\"".concat(v, "\"").concat(C.tileBg === v ? " selected" : "", ">").concat(l, "</option>");
+    }).join(""), "</select><label>Color \u00FAnico de los cuadros</label><input type=\"color\" data-k=\"tileColor\" value=\"").concat(C.tileColor, "\"><label class=\"chk\"><input type=\"checkbox\" data-k=\"flat\"").concat(C.flat ? " checked" : "", ">Muro de prensa (cuadros pegados, sin bordes redondeados)</label>\n<label>Fondo con imagen o carrusel de im\u00E1genes</label><div class=\"row\"><label class=\"btn\" style=\"margin:0\">+ Im\u00E1genes<input type=\"file\" accept=\"image/*\" multiple id=\"bgf\" hidden></label><button class=\"btn\" id=\"bgc\">Quitar todas</button></div><div class=\"row\" style=\"margin-top:6px\">").concat((C.bgImgs || []).map(function (u, i) { return "<img src=\"".concat(u, "\" alt=\"\" data-bx=\"").concat(i, "\" title=\"Toca para quitar\" style=\"width:54px;height:36px;object-fit:cover;border-radius:6px;cursor:pointer\">"); }).join(""), "</div><label>Oscurecer imagen (").concat(C.bgDim == null ? .35 : C.bgDim, ")</label><input type=\"range\" data-k=\"bgDim\" min=\"0\" max=\".85\" step=\".05\" value=\"").concat(C.bgDim == null ? .35 : C.bgDim, "\"><label>Segundos por imagen (").concat(C.bgSecs || 8, ")</label><input type=\"range\" data-k=\"bgSecs\" min=\"3\" max=\"30\" value=\"").concat(C.bgSecs || 8, "\">\n<label>Animaci\u00F3n de entrada</label><select data-k=\"anim\">").concat([["giro", "Giro 3D"], ["zoom", "Zoom"], ["slide", "Deslizar"], ["rebote", "Rebote"], ["flip", "Voltear"], ["azar", "Aleatoria"]].map(function (_a) {
+        var _b = __read(_a, 2), v = _b[0], l = _b[1];
+        return "<option value=\"".concat(v, "\"").concat(C.anim === v ? " selected" : "", ">").concat(l, "</option>");
+    }).join(""), "</select><label class=\"chk\"><input type=\"checkbox\" data-k=\"shine\"").concat(C.shine ? " checked" : "", ">Destello brillante sobre los cuadros</label>\n<label>Tama\u00F1o de los anillos de luz (").concat(C.ringSize || 1.6, ")</label><input type=\"range\" data-k=\"ringSize\" min=\".6\" max=\"3\" step=\".1\" value=\"").concat(C.ringSize || 1.6, "\"><label>Intensidad del efecto 3D (").concat(C.tilt, ")</label><input type=\"range\" data-k=\"tilt\" min=\"0\" max=\"2\" step=\".1\" value=\"").concat(C.tilt, "\"><label>Velocidad: segundos por logo (").concat(C.speed, ")</label><input type=\"range\" data-k=\"speed\" min=\"1\" max=\"8\" step=\".2\" value=\"").concat(C.speed, "\">\n<label>Rotaci\u00F3n de marcas en Mosaico y Ajedrez, segundos (").concat(C.rotSecs == null ? 8 : C.rotSecs, ") \u00B7 0 = apagada</label><input type=\"range\" data-k=\"rotSecs\" min=\"0\" max=\"30\" value=\"").concat(C.rotSecs == null ? 8 : C.rotSecs, "\"><label class=\"chk\"><input type=\"checkbox\" data-k=\"fill\"").concat(C.fill !== false ? " checked" : "", ">Repetir auspiciadores para llenar la pantalla (si son pocos)</label><label>Vista inicial</label><select data-k=\"mode\">").concat(MODES.map(function (_a) {
+        var _b = __read(_a, 2), v = _b[0], l = _b[1];
+        return "<option value=\"".concat(v, "\"").concat(C.mode === v ? " selected" : "", ">").concat(l, "</option>");
+    }).join(""), "</select>\n<h3>Modo TV (autom\u00E1tico)</h3><label>Segundos por vista (").concat(C.tvSecs, ")</label><input type=\"range\" data-k=\"tvSecs\" min=\"5\" max=\"40\" value=\"").concat(C.tvSecs, "\"><label>Vistas incluidas</label>").concat(MODES.map(function (_a) {
+        var _b = __read(_a, 2), v = _b[0], l = _b[1];
+        return "<div class=\"row\" style=\"justify-content:space-between\"><label class=\"chk\"><input type=\"checkbox\" data-m=\"".concat(v, "\"").concat(C.tvModes.includes(v) ? " checked" : "", ">").concat(l, "</label><span style=\"font-size:12px;color:var(--mut)\">seg <input type=\"number\" min=\"3\" max=\"300\" data-dm=\"").concat(v, "\" value=\"").concat((C.tvDur && C.tvDur[v]) || C.tvSecs, "\" style=\"width:62px;background:transparent;border:1px solid var(--line);border-radius:6px;padding:3px\"></span></div>");
+    }).join(""), "<label>Fondo animado en TV</label><select data-k=\"fx\">").concat([["particulas", "Partículas doradas"], ["luces", "Luces en movimiento"], ["none", "Ninguno"]].map(function (_a) {
+        var _b = __read(_a, 2), v = _b[0], l = _b[1];
+        return "<option value=\"".concat(v, "\"").concat(C.fx === v ? " selected" : "", ">").concat(l, "</option>");
+    }).join(""), "</select><label class=\"chk\"><input type=\"checkbox\" data-k=\"qr\"").concat(C.qr !== false ? " checked" : "", ">Mostrar c\u00F3digo QR en Presentaci\u00F3n</label><label class=\"chk\"><input type=\"checkbox\" data-k=\"snd\"").concat(C.snd ? " checked" : "", ">Sonido suave al aparecer cada logo</label><br><label class=\"chk\"><input type=\"checkbox\" data-k=\"tierTime\"").concat(C.tierTime !== false ? " checked" : "", ">M\u00E1s tiempo a Platino y Oro en Presentaci\u00F3n</label><br><label class=\"chk\"><input type=\"checkbox\" data-k=\"tvNames\"").concat(C.tvNames !== false ? " checked" : "", ">Mostrar nombres de auspiciadores en TV</label><div style=\"margin-top:10px\"><button class=\"btn pri\" id=\"tvgo\">\u25B6 Iniciar modo TV</button></div>\n<h3>Auspiciadores</h3>").concat(C.sp.map(function (s, i) { return "<div class=\"sp\"><input type=\"text\" data-i=\"".concat(i, "\" data-f=\"n\" value=\"").concat(E(s.n), "\" placeholder=\"Nombre\"><select data-i=\"").concat(i, "\" data-f=\"t\">").concat(["Platino", "Oro", "Plata"].map(function (t) { return "<option".concat(s.t === t ? " selected" : "", ">").concat(t, "</option>"); }).join(""), "</select><input type=\"range\" data-i=\"").concat(i, "\" data-f=\"h\" min=\"0\" max=\"360\" value=\"").concat(s.h, "\" title=\"Color\"><input type=\"text\" style=\"grid-column:1/3\" data-i=\"").concat(i, "\" data-f=\"m\" value=\"").concat(E(s.m || ""), "\" placeholder=\"Lema o mensaje (opcional)\"><input type=\"text\" style=\"grid-column:1/3\" data-i=\"").concat(i, "\" data-f=\"u\" value=\"").concat(E(s.u || ""), "\" placeholder=\"Enlace para el QR, ej. https://...\"><input type=\"text\" style=\"grid-column:1/3\" data-i=\"").concat(i, "\" data-f=\"img\" value=\"").concat(E((s.img || "").slice(0, 5) === "data:" ? "" : (s.img || "")), "\" placeholder=\"Ruta o enlace del logo, ej. logos/cocacola.png\"><div class=\"row\" style=\"grid-column:1/3\"><span style=\"font-size:12px;color:var(--mut)\">Anillo de luz</span><input type=\"color\" data-i=\"").concat(i, "\" data-f=\"rc\" value=\"").concat(rcOf(s), "\"><button class=\"btn\" data-ar=\"").concat(i, "\">Auto del logo</button></div><div class=\"row\"><label class=\"btn\" style=\"margin:0\">Logo<input type=\"file\" accept=\"image/*\" data-i=\"").concat(i, "\" hidden></label>").concat(s.img ? "<button class=\"btn\" data-x=\"".concat(i, "\">Quitar</button>") : "", "<button class=\"btn\" data-d=\"").concat(i, "\">\uD83D\uDDD1</button></div></div>"); }).join(""), "<button class=\"btn\" id=\"add\">+ Agregar auspiciador</button>\n<h3>Reporte de apariciones</h3><table style=\"width:100%;font-size:12px;border-collapse:collapse\"><tr style=\"color:var(--mut);text-align:left\"><th>Auspiciador</th><th>Veces</th><th>Tiempo</th></tr>").concat(C.sp.map(function (s) { var r = REP[s.n] || { n: 0, s: 0 }; return "<tr><td>".concat(E(s.n), "</td><td>").concat(r.n, "</td><td>").concat(Math.floor(r.s / 60), "m ").concat(r.s % 60, "s</td></tr>"); }).join(""), "</table><button class=\"btn\" id=\"rrep\" style=\"margin-top:8px\">Reiniciar reporte</button>\n<h3>Datos (JSON)</h3><textarea id=\"js\">").concat(E(JSON.stringify(__assign(__assign({}, C), { sp: C.sp.map(function (s) { return (__assign(__assign({}, s), { img: s.img ? "(imagen)" : "" })); }) }), null, 1)), "</textarea><div class=\"row\" style=\"margin-top:8px\"><button class=\"btn\" id=\"exj\">\u2B07 Descargar config.json (GitHub)</button><button class=\"btn\" id=\"imp\">Aplicar JSON</button><button class=\"btn\" id=\"rst\">Restablecer</button></div>");
+    $("cl").onclick = function () { return P.classList.remove("open"); };
+    $("bgx").onclick = function () { C.bg = ""; apply(); panel(); rer(); };
+    $("rrep").onclick = function () { REP = {}; try {
+        localStorage.removeItem("muro_rep");
+    }
+    catch (e) { } panel(); };
+    $("bgc").onclick = function () { C.bgImgs = []; apply(); panel(); };
+    $("exj").onclick = expCfg;
+    if ($("hx"))
+        $("hx").onclick = function () { C.host.img = ""; apply(); panel(); };
+    $("tvgo").onclick = tvStart;
+    $("add").onclick = function () { C.sp.push({ n: "Nuevo auspiciador", t: "Plata", h: Math.floor(Math.random() * 360), img: "" }); apply(); panel(); render(); };
+    $("rst").onclick = function () { C = JSON.parse(JSON.stringify(DEF)); mode = C.mode; apply(); sync(); panel(); render(); tick(); };
+    $("imp").onclick = function () { try {
+        var j = JSON.parse($("js").value);
+        j.sp = (j.sp || C.sp).map(function (s, i) { return (__assign(__assign({}, s), { img: s.img === "(imagen)" ? (C.sp[i] || {}).img || "" : s.img })); });
+        C = __assign(__assign({}, C), j);
+        apply();
+        sync();
+        panel();
+        render();
+        tick();
+    }
+    catch (e) {
+        $("js").value = "JSON inválido: " + e.message;
+    } };
+}
+P.addEventListener("input", function (e) {
+    var t = e.target, k = t.dataset.k, i = t.dataset.i;
+    if (k) {
+        C[k] = t.type === "range" ? +t.value : t.type === "checkbox" ? t.checked : t.value;
+        if (k === "mode") {
+            mode = t.value;
+            sync();
+        }
+        apply();
+        if (k === "speed")
+            tick();
+        if (["tilt", "speed", "tvSecs", "bgDim", "bgSecs", "hostSize", "hostEvery", "ringSize", "rotSecs"].includes(k))
+            t.previousElementSibling.textContent = t.previousElementSibling.textContent.replace(/\([^)]*\)/, "(" + t.value + ")");
+        rer();
+    }
+    else if (i !== undefined && t.dataset.f) {
+        C.sp[i][t.dataset.f] = t.dataset.f === "h" ? +t.value : t.value;
+        save();
+        rer();
+    }
+    else if (t.dataset.h) {
+        C.host = C.host || {};
+        C.host[t.dataset.h] = t.value;
+        apply();
+    }
+    else if (t.dataset.dm) {
+        C.tvDur = C.tvDur || {};
+        C.tvDur[t.dataset.dm] = +t.value;
+        save();
+    }
+    else if (t.dataset.m) {
+        C.tvModes = MODES.map(function (m) { return m[0]; }).filter(function (m) { return m === t.dataset.m ? t.checked : C.tvModes.includes(m); });
+        save();
+    }
+});
+P.addEventListener("change", function (e) { var t = e.target; if (t.type !== "file" || !t.files[0] || t.id === "bgf" || t.id === "hf")
+    return; var sp = C.sp[t.dataset.i]; if (!sp)
+    return; shrink(t.files[0], 640, "image/png", 1, function (u, b) { domColor(u, function (rc) { sp.rc = rc; upImg(u, b, function (w) { sp.img = w; apply(); panel(); render(); }); }); }); });
+P.addEventListener("click", function (e) { var d = e.target.dataset; if (d.th) {
+    Object.assign(C, { flat: false }, TH[d.th].v);
+    apply();
+    panel();
+    rer();
+    return;
+} if (d.bx !== undefined) {
+    C.bgImgs.splice(+d.bx, 1);
+    apply();
+    panel();
+    return;
+} if (d.ar !== undefined) {
+    var q_1 = C.sp[+d.ar];
+    domColor(q_1.img, function (c) { q_1.rc = c; apply(); panel(); rer(); });
+    return;
+} if (d.d !== undefined && C.sp.length > 1) {
+    C.sp.splice(+d.d, 1);
+    apply();
+    panel();
+    render();
+} if (d.x !== undefined) {
+    C.sp[+d.x].img = "";
+    apply();
+    panel();
+    render();
+} });
+$("gear").onclick = openCfg;
 /* modo TV */
-function tvStep(){if(!tv)return;const ms=C.tvModes.length?C.tvModes:["linea"];mode=ms[tvI%ms.length];document.documentElement.style.setProperty("--an",["in","az","as","ab","af"][tvI++%5]);sync();render();const b=$("bar");const du=(C.tvDur&&C.tvDur[mode])||C.tvSecs;b.style.setProperty("--tv",du+"s");b.style.animation="none";void b.offsetWidth;b.style.animation="";tvT=setTimeout(tvStep,du*1000)}
-function tvStart(){tv=true;tvI=0;P.classList.remove("open");document.body.classList.add("tv");document.body.classList.toggle("tvn",C.tvNames!==false);try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}tvStep();fxStart()}
-function tvStop(){tv=false;clearTimeout(tvT);document.body.classList.remove("tv","show");try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}mode=C.mode;apply();sync();render()}
-const cv=$("fx"),cx=cv.getContext("2d"),hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return"rgba("+(n>>16)+","+(n>>8&255)+","+(n&255)+","+a+")"};let fxR=0,pts=[];
-function fxStart(){if(fxR)return;pts=Array.from({length:80},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2+.6,s:Math.random()*.00006+.00002,p:Math.random()*6}));fxR=requestAnimationFrame(fxLoop)}
-function fxLoop(t){if(!tv){fxR=0;cx.clearRect(0,0,cv.width,cv.height);return}fxR=requestAnimationFrame(fxLoop);if(cv.width!==innerWidth||cv.height!==innerHeight){cv.width=innerWidth;cv.height=innerHeight}const W=cv.width,H=cv.height,g=C.accent;cx.clearRect(0,0,W,H);if(C.fx==="none")return;
-if(C.fx==="luces"){for(let k=0;k<3;k++){const x=W*(.5+.4*Math.sin(t/4000+k*2.1)),y=H*(.5+.35*Math.cos(t/5000+k*1.7)),rd=Math.max(W,H)*.4,gr=cx.createRadialGradient(x,y,0,x,y,rd);gr.addColorStop(0,hexA(g,.2));gr.addColorStop(1,hexA(g,0));cx.fillStyle=gr;cx.fillRect(0,0,W,H)}}
-else pts.forEach(p=>{const y=((p.y-t*p.s)%1+1)%1,x=p.x+Math.sin(t/2500+p.p)*.015;cx.fillStyle=hexA(g,.12);cx.beginPath();cx.arc(x*W,y*H,p.r*4,0,6.283);cx.fill();cx.fillStyle=hexA(g,.7);cx.beginPath();cx.arc(x*W,y*H,p.r,0,6.283);cx.fill()})}
-const TH={clasico:{nm:"Dorado clásico",v:{accent:"#d9b76a",bg:"",theme:"dark",tileBg:"hue",fx:"particulas"}},neon:{nm:"Neón",v:{accent:"#00e5ff",bg:"#05020f",theme:"dark",tileBg:"glass",fx:"luces"}},minimal:{nm:"Minimalista claro",v:{accent:"#8f6a1c",bg:"#f6f5f1",theme:"light",tileBg:"white",fx:"none"}},prensa:{nm:"Muro de prensa",v:{accent:"#d9b76a",bg:"#0b1020",theme:"dark",tileBg:"white",fx:"none",flat:true}},corp:{nm:"Azul corporativo",v:{accent:"#4da3ff",bg:"#0a1630",theme:"dark",tileBg:"color",tileColor:"#12305e",fx:"luces"}}};
-let L=[],D=[];function buildD(){D=C.sp.slice();const H=C.host||{};if(!(H.img||H.name)||C.hostTile===false)return;const e=Math.max(2,C.hostEvery||3),h={n:H.name||"Anfitrión",t:"Anfitrión",h:H.h==null?45:H.h,img:H.img||"",rc:H.rc||"",host:1};D=[];C.sp.forEach((x,i)=>{D.push(x);if((i+1)%e===0)D.push({...h,dup:1})});const k=D.findIndex(x=>x.host);if(k<0)D.push({...h});else D[k]={...h}}function expand(t,c){const n=D.length;if(C.fill===false||n>=t)return D.map((_,i)=>i);return Array.from({length:Math.ceil(t/n)*n},(_,k)=>(c?(k%c+Math.floor(k/c)):k)%n)}
-let REP={};try{REP=JSON.parse(localStorage.getItem("muro_rep")||"{}")}catch(e){}
-function track(n,s){const r=REP[n]||(REP[n]={n:0,s:0});r.n++;r.s+=Math.round(s);try{localStorage.setItem("muro_rep",JSON.stringify(REP))}catch(e){}}
-let AC;function chime(t){if(!C.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.resume)AC.resume();const k=3-Math.max(TI.indexOf(t),0);[523,659,784].slice(0,k).forEach((f,j)=>{const o=AC.createOscillator(),g=AC.createGain(),a=AC.currentTime+j*.12;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(.07,a+.03);g.gain.exponentialRampToValueAtTime(.0001,a+.7);o.connect(g);g.connect(AC.destination);o.start(a);o.stop(a+.75)})}catch(e){}}
-const FAV0=$("fav").getAttribute("href");let bgT,bgSig="";
-function bgApply(){const b=$("bgi"),im=C.bgImgs||[],f=b.children;b.style.setProperty("--dim",C.bgDim==null?.35:C.bgDim);const sig=im.length+"|"+C.bgSecs+"|"+(im[0]||"").length+"|"+(im[im.length-1]||"").length;if(sig===bgSig)return;bgSig=sig;clearInterval(bgT);b.style.display=im.length?"block":"none";if(!im.length)return;let k=0;const show=()=>{const a=f[k%2],o=f[(k+1)%2];a.style.backgroundImage='url("'+im[k%im.length]+'")';a.className="on";o.className="";k++};show();if(im.length>1)bgT=setInterval(show,(C.bgSecs||8)*1000)}
-function hostApply(){const h=$("host"),H=C.host||{};$("fav").setAttribute("href",H.img||FAV0);h.innerHTML="";h.setAttribute("data-p",C.hostPos||"tl");h.style.setProperty("--hs",(C.hostSize||80)+"px");if(!H.img&&!H.name){h.style.display="none";return}h.style.display="flex";if(H.img){const i=document.createElement("img");i.src=H.img;i.alt="";h.appendChild(i)}else{const b=document.createElement("b");b.textContent=H.name;h.appendChild(b)}}
-function shrink(f,max,type,q,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);const u=c.toDataURL(type,q);if(c.toBlob)c.toBlob(b=>cb(u,b),type,q);else cb(u,null)};im.src=r.result};r.readAsDataURL(f)}
-P.addEventListener("change",e=>{const t=e.target;if(t.id==="bgf"){[...t.files].slice(0,6).forEach(f=>shrink(f,1400,"image/jpeg",.72,(u,b)=>upImg(u,b,w=>{C.bgImgs=C.bgImgs||[];if(C.bgImgs.length<8)C.bgImgs.push(w);apply();panel()})))}else if(t.id==="hf"&&t.files[0]){shrink(t.files[0],500,"image/png",1,(u,b)=>{domColor(u,rc=>{C.host=C.host||{};C.host.rc=rc;upImg(u,b,w=>{C.host.img=w;apply();panel()})})})}});
-function hsl2hex(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return"#"+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,"0")).join("")}
-function rcOf(s){return s.rc||hsl2hex(s.h==null?45:s.h,95,62)}
-function ringVars(st,s){const c=rcOf(s);st.setProperty("--rc",c);st.setProperty("--rg",hexA(c,.55));st.setProperty("--rg2",hexA(c,.85))}
-function domColor(u,cb){if(!u)return cb("");const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=48;const x=c.getContext("2d");x.drawImage(im,0,0,48,48);let d;try{d=x.getImageData(0,0,48,48).data}catch(e){return cb("")}const B=Array.from({length:12},()=>({w:0,r:0,g:0,b:0}));for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2];if(d[i+3]<128)continue;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/510;if(mx===mn||l>.92||l<.12)continue;const sa=(mx-mn)/(255-Math.abs(mx+mn-255));if(sa<.4)continue;const dl=mx-mn,h=mx===r?((g-b)/dl+6)%6:mx===g?(b-r)/dl+2:(r-g)/dl+4,k=Math.floor(h*2)%12;B[k].w+=sa;B[k].r+=r*sa;B[k].g+=g*sa;B[k].b+=b*sa}const t=B.sort((p,q)=>q.w-p.w)[0];if(!t.w)return cb("");const q=v=>Math.round(v/t.w).toString(16).padStart(2,"0");cb("#"+q(t.r)+q(t.g)+q(t.b))};im.onerror=()=>cb("");im.src=u}
-function autoRc(){C.sp.forEach(s=>{if(s.img&&s.rc==null)domColor(s.img,c=>{s.rc=c;apply();rer()})});const H=C.host;if(H&&H.img&&H.rc==null)domColor(H.img,c=>{H.rc=c;apply();rer()})}
-let DB=null,AS=null,cT,lastJson="",noC=false,cst="local",rst="";
-function expCfg(){const j=JSON.stringify({...C,pin:""},null,1),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([j],{type:"application/json"}));a.download="config.json";document.body.appendChild(a);a.click();a.remove()}
-async function repoInit(){try{if(window.claude)return;const r=await fetch("config.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.text();JSON.parse(j);rst="repo";adopt(j)}catch(e){}}
-function cloudMsg(){if(rst==="repo")return"📁 Cargado desde config.json del repositorio de GitHub. Para guardar cambios: «Descargar config.json» y súbelo al repositorio.";return DB?(cst==="ok"?"☁ Guardado en la nube: se ve igual en cualquier equipo.":cst==="err"?"⚠ No se pudo guardar en la nube (configuración muy grande o sin permiso).":"☁ Conectado a la nube; se guarda al editar."):"💾 Solo en este equipo. Abre el enlace con tu cuenta de Claude para guardar en la nube."}
-function cloudStr(){const s=JSON.stringify(C);if(s.length<240000)return s;const o=JSON.parse(s),z=x=>typeof x==="string"&&x.slice(0,5)==="data:"?"":x;o.sp.forEach(p=>p.img=z(p.img));if(o.host)o.host.img=z(o.host.img);o.bgImgs=(o.bgImgs||[]).filter(u=>u.slice(0,5)!=="data:");return JSON.stringify(o)}
-function cloudSave(){if(!DB||noC)return;clearTimeout(cT);cT=setTimeout(async()=>{const j=cloudStr();if(j===lastJson)return;lastJson=j;try{await DB.doc("config/main").set({json:j,ver:VER});cst="ok"}catch(e){cst="err"}},1500)}
-function d2b(u){const p=u.split(","),m=/data:([^;]+)/.exec(p[0])[1],a=atob(p[1]),n=new Uint8Array(a.length);for(let i=0;i<a.length;i++)n[i]=a.charCodeAt(i);return new Blob([n],{type:m})}
-function upImg(u,b,cb){if(!AS||!b)return cb(u);AS.upload(b).then(r=>cb(r.url),()=>cb(u))}
-async function migrate(){if(!AS)return;let ch=false;const up=async u=>{if(!u||u.slice(0,5)!=="data:")return u;try{const r=await AS.upload(d2b(u));ch=true;return r.url}catch(e){return u}};for(const x of C.sp)x.img=await up(x.img);if(C.host)C.host.img=await up(C.host.img);if(C.bgImgs)for(let i=0;i<C.bgImgs.length;i++)C.bgImgs[i]=await up(C.bgImgs[i]);if(ch){apply();render()}}
-function adopt(j){noC=true;try{C={...DEF,...JSON.parse(j)};mode=C.mode;apply();sync();render();tick();if(P.classList.contains("open"))panel()}catch(e){}noC=false;autoRc()}
-async function cloudInit(){try{const cl=window.claude;if(!cl||!cl.use)return;AS=await cl.use("assets");DB=await cl.use("db");if(!DB)return;const ref=DB.doc("config/main"),sn=await ref.get();if(sn.exists&&sn.data().json){lastJson=sn.data().json;cst="ok";adopt(lastJson);await migrate()}else{await migrate();cst="ok";cloudSave()}ref.onSnapshot(x=>{if(!x.exists||x.metadata.hasPendingWrites)return;const j=x.data().json;if(j&&j!==lastJson){lastJson=j;adopt(j)}})}catch(e){}}
-let unl=false;
-function openCfg(){const go=()=>{unl=true;panel();P.classList.add("open")};if(!C.pin||unl)return go();const M=$("M");M.innerHTML='<div class="card" style="max-width:320px"><h2>Configuración protegida</h2><p style="color:var(--mut);font-size:13px">Escribe el PIN para continuar.</p><input id="pin" type="password" inputmode="numeric" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--tx);font-size:18px"><p id="pe" style="color:#e66;font-size:12px;min-height:16px"></p><button class="btn pri" id="pok">Entrar</button> <button class="btn" id="pcx">Cancelar</button></div>';M.classList.add("open");const f=$("pin");f.focus();const ck=()=>{if(f.value===C.pin){M.classList.remove("open");go()}else{$("pe").textContent="PIN incorrecto";f.value=""}};$("pok").onclick=ck;f.onkeydown=e=>{if(e.key==="Enter")ck()};$("pcx").onclick=()=>M.classList.remove("open")}
-$("tvx").onclick=tvStop;let st;addEventListener("pointermove",()=>{if(!tv)return;document.body.classList.add("show");clearTimeout(st);st=setTimeout(()=>document.body.classList.remove("show"),2500)});
-document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&tv)tvStop()});
-$("pv").onclick=()=>go(-1);$("nx").onclick=()=>go(1);
-let hT;wall.addEventListener("pointermove",()=>{hover=true;clearTimeout(hT);hT=setTimeout(()=>{hover=false},2500)});wall.addEventListener("pointerleave",()=>{hover=false});
-addEventListener("keydown",e=>{if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1);if(e.key==="Escape"&&tv)tvStop()});
-addEventListener("resize",()=>{place();if(tv&&!isCar())rer()});
-$("tvb").onclick=tvStart;$("cfg").onclick=openCfg;$("hlp").onclick=guide;
-apply();sync();render();tick();autoRc();cloudInit();repoInit();try{if(/[?&]tv=1/.test(location.search))setTimeout(tvStart,900)}catch(e){}
-try{if(!localStorage.getItem("muro_guia")){guide();localStorage.setItem("muro_guia","1")}}catch(e){}
+function tvStep() { if (!tv)
+    return; var ms = C.tvModes.length ? C.tvModes : ["linea"]; mode = ms[tvI % ms.length]; document.documentElement.style.setProperty("--an", ["in", "az", "as", "ab", "af"][tvI++ % 5]); sync(); render(); var b = $("bar"); var du = (C.tvDur && C.tvDur[mode]) || C.tvSecs; b.style.setProperty("--tv", du + "s"); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; tvT = setTimeout(tvStep, du * 1000); }
+function tvStart() { tv = true; tvI = 0; P.classList.remove("open"); document.body.classList.add("tv"); document.body.classList.toggle("tvn", C.tvNames !== false); try {
+    document.documentElement.requestFullscreen().catch(function () { });
+}
+catch (e) { } tvStep(); fxStart(); }
+function tvStop() { tv = false; clearTimeout(tvT); document.body.classList.remove("tv", "show"); try {
+    if (document.fullscreenElement)
+        document.exitFullscreen();
+}
+catch (e) { } mode = C.mode; apply(); sync(); render(); }
+var cv = $("fx"), cx = cv.getContext("2d"), hexA = function (h, a) { var n = parseInt(h.slice(1), 16); return "rgba(" + (n >> 16) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")"; };
+var fxR = 0, pts = [];
+function fxStart() { if (fxR)
+    return; pts = Array.from({ length: 80 }, function () { return ({ x: Math.random(), y: Math.random(), r: Math.random() * 2 + .6, s: Math.random() * .00006 + .00002, p: Math.random() * 6 }); }); fxR = requestAnimationFrame(fxLoop); }
+function fxLoop(t) {
+    if (!tv) {
+        fxR = 0;
+        cx.clearRect(0, 0, cv.width, cv.height);
+        return;
+    }
+    fxR = requestAnimationFrame(fxLoop);
+    if (cv.width !== innerWidth || cv.height !== innerHeight) {
+        cv.width = innerWidth;
+        cv.height = innerHeight;
+    }
+    var W = cv.width, H = cv.height, g = C.accent;
+    cx.clearRect(0, 0, W, H);
+    if (C.fx === "none")
+        return;
+    if (C.fx === "luces") {
+        for (var k = 0; k < 3; k++) {
+            var x = W * (.5 + .4 * Math.sin(t / 4000 + k * 2.1)), y = H * (.5 + .35 * Math.cos(t / 5000 + k * 1.7)), rd = Math.max(W, H) * .4, gr = cx.createRadialGradient(x, y, 0, x, y, rd);
+            gr.addColorStop(0, hexA(g, .2));
+            gr.addColorStop(1, hexA(g, 0));
+            cx.fillStyle = gr;
+            cx.fillRect(0, 0, W, H);
+        }
+    }
+    else
+        pts.forEach(function (p) { var y = ((p.y - t * p.s) % 1 + 1) % 1, x = p.x + Math.sin(t / 2500 + p.p) * .015; cx.fillStyle = hexA(g, .12); cx.beginPath(); cx.arc(x * W, y * H, p.r * 4, 0, 6.283); cx.fill(); cx.fillStyle = hexA(g, .7); cx.beginPath(); cx.arc(x * W, y * H, p.r, 0, 6.283); cx.fill(); });
+}
+var TH = { clasico: { nm: "Dorado clásico", v: { accent: "#d9b76a", bg: "", theme: "dark", tileBg: "hue", fx: "particulas" } }, neon: { nm: "Neón", v: { accent: "#00e5ff", bg: "#05020f", theme: "dark", tileBg: "glass", fx: "luces" } }, minimal: { nm: "Minimalista claro", v: { accent: "#8f6a1c", bg: "#f6f5f1", theme: "light", tileBg: "white", fx: "none" } }, prensa: { nm: "Muro de prensa", v: { accent: "#d9b76a", bg: "#0b1020", theme: "dark", tileBg: "white", fx: "none", flat: true } }, corp: { nm: "Azul corporativo", v: { accent: "#4da3ff", bg: "#0a1630", theme: "dark", tileBg: "color", tileColor: "#12305e", fx: "luces" } } };
+var L = [], D = [], rotT;
+function gdims(n) { var ar = innerWidth / innerHeight, ch = mode === "ajedrez"; var R = 2, C2 = 2; for (R = 2; R <= 8; R++) {
+    C2 = Math.max(2, Math.round(R * ar / (ch ? 1 : 1.4)));
+    if (C2 * R >= n)
+        break;
+} return { c: C2, r: R }; }
+function swapCell(c, si) { c.classList.remove("in"); c.classList.add("flp"); setTimeout(function () { c.innerHTML = ""; c.appendChild(tile(si)); }, 420); setTimeout(function () { return c.classList.remove("flp"); }, 900); }
+function startRot() { var secs = C.rotSecs == null ? 8 : C.rotSecs; clearInterval(rotT); if (!secs || L.length < 2)
+    return; var cells = [].slice.call(wall.querySelectorAll(".slot")); var sh = 0; rotT = setInterval(function () { sh++; cells.forEach(function (c, k) { return setTimeout(function () { return swapCell(c, L[(k + sh) % L.length]); }, k * 90); }); }, Math.max(secs, 3) * 1000); }
+function buildD() { D = C.sp.slice(); var H = C.host || {}; if (!(H.img || H.name) || C.hostTile === false)
+    return; var e = Math.max(2, C.hostEvery || 3), h = { n: H.name || "Anfitrión", t: "Anfitrión", h: H.h == null ? 45 : H.h, img: H.img || "", rc: H.rc || "", host: 1 }; D = []; C.sp.forEach(function (x, i) { D.push(x); if ((i + 1) % e === 0)
+    D.push(__assign(__assign({}, h), { dup: 1 })); }); var k = D.findIndex(function (x) { return x.host; }); if (k < 0)
+    D.push(__assign({}, h));
+else
+    D[k] = __assign({}, h); }
+function expand(t, c) { var n = D.length; if (C.fill === false || n >= t)
+    return D.map(function (_, i) { return i; }); return Array.from({ length: Math.ceil(t / n) * n }, function (_, k) { return (c ? (k % c + Math.floor(k / c)) : k) % n; }); }
+var REP = {};
+try {
+    REP = JSON.parse(localStorage.getItem("muro_rep") || "{}");
+}
+catch (e) { }
+function track(n, s) { var r = REP[n] || (REP[n] = { n: 0, s: 0 }); r.n++; r.s += Math.round(s); try {
+    localStorage.setItem("muro_rep", JSON.stringify(REP));
+}
+catch (e) { } }
+var AC;
+function chime(t) { if (!C.snd)
+    return; try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.resume)
+        AC.resume();
+    var k = 3 - Math.max(TI.indexOf(t), 0);
+    [523, 659, 784].slice(0, k).forEach(function (f, j) { var o = AC.createOscillator(), g = AC.createGain(), a = AC.currentTime + j * .12; o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(.0001, a); g.gain.exponentialRampToValueAtTime(.07, a + .03); g.gain.exponentialRampToValueAtTime(.0001, a + .7); o.connect(g); g.connect(AC.destination); o.start(a); o.stop(a + .75); });
+}
+catch (e) { } }
+var FAV0 = $("fav").getAttribute("href");
+var bgT, bgSig = "";
+function bgApply() { var b = $("bgi"), im = C.bgImgs || [], f = b.children; b.style.setProperty("--dim", C.bgDim == null ? .35 : C.bgDim); var sig = im.length + "|" + C.bgSecs + "|" + (im[0] || "").length + "|" + (im[im.length - 1] || "").length; if (sig === bgSig)
+    return; bgSig = sig; clearInterval(bgT); b.style.display = im.length ? "block" : "none"; if (!im.length)
+    return; var k = 0; var show = function () { var a = f[k % 2], o = f[(k + 1) % 2]; a.style.backgroundImage = 'url("' + im[k % im.length] + '")'; a.className = "on"; o.className = ""; k++; }; show(); if (im.length > 1)
+    bgT = setInterval(show, (C.bgSecs || 8) * 1000); }
+function hostApply() { var h = $("host"), H = C.host || {}; $("fav").setAttribute("href", H.img || FAV0); h.innerHTML = ""; h.setAttribute("data-p", C.hostPos || "tl"); h.style.setProperty("--hs", (C.hostSize || 80) + "px"); if (!H.img && !H.name) {
+    h.style.display = "none";
+    return;
+} h.style.display = "flex"; if (H.img) {
+    var i = document.createElement("img");
+    i.src = H.img;
+    i.alt = "";
+    h.appendChild(i);
+}
+else {
+    var b = document.createElement("b");
+    b.textContent = H.name;
+    h.appendChild(b);
+} }
+function shrink(f, max, type, q, cb) { var r = new FileReader(); r.onload = function () { var im = new Image(); im.onload = function () { var k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = im.width * k; c.height = im.height * k; c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); var u = c.toDataURL(type, q); if (c.toBlob)
+    c.toBlob(function (b) { return cb(u, b); }, type, q);
+else
+    cb(u, null); }; im.src = r.result; }; r.readAsDataURL(f); }
+P.addEventListener("change", function (e) { var t = e.target; if (t.id === "bgf") {
+    __spreadArray([], __read(t.files), false).slice(0, 6).forEach(function (f) { return shrink(f, 1400, "image/jpeg", .72, function (u, b) { return upImg(u, b, function (w) { C.bgImgs = C.bgImgs || []; if (C.bgImgs.length < 8)
+        C.bgImgs.push(w); apply(); panel(); }); }); });
+}
+else if (t.id === "hf" && t.files[0]) {
+    shrink(t.files[0], 500, "image/png", 1, function (u, b) { domColor(u, function (rc) { C.host = C.host || {}; C.host.rc = rc; upImg(u, b, function (w) { C.host.img = w; apply(); panel(); }); }); });
+} });
+function hsl2hex(h, s, l) { s /= 100; l /= 100; var k = function (n) { return (n + h / 30) % 12; }, a = s * Math.min(l, 1 - l), f = function (n) { return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); }; return "#" + [f(0), f(8), f(4)].map(function (x) { return Math.round(x * 255).toString(16).padStart(2, "0"); }).join(""); }
+function rcOf(s) { return s.rc || hsl2hex(s.h == null ? 45 : s.h, 95, 62); }
+function ringVars(st, s) { var c = rcOf(s); st.setProperty("--rc", c); st.setProperty("--rg", hexA(c, .55)); st.setProperty("--rg2", hexA(c, .85)); }
+function domColor(u, cb) { if (!u)
+    return cb(""); var im = new Image(); im.onload = function () { var c = document.createElement("canvas"); c.width = c.height = 48; var x = c.getContext("2d"); x.drawImage(im, 0, 0, 48, 48); var d; try {
+    d = x.getImageData(0, 0, 48, 48).data;
+}
+catch (e) {
+    return cb("");
+} var B = Array.from({ length: 12 }, function () { return ({ w: 0, r: 0, g: 0, b: 0 }); }); for (var i = 0; i < d.length; i += 4) {
+    var r = d[i], g = d[i + 1], b = d[i + 2];
+    if (d[i + 3] < 128)
+        continue;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510;
+    if (mx === mn || l > .92 || l < .12)
+        continue;
+    var sa = (mx - mn) / (255 - Math.abs(mx + mn - 255));
+    if (sa < .4)
+        continue;
+    var dl = mx - mn, h = mx === r ? ((g - b) / dl + 6) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4, k = Math.floor(h * 2) % 12;
+    B[k].w += sa;
+    B[k].r += r * sa;
+    B[k].g += g * sa;
+    B[k].b += b * sa;
+} var t = B.sort(function (p, q) { return q.w - p.w; })[0]; if (!t.w)
+    return cb(""); var q = function (v) { return Math.round(v / t.w).toString(16).padStart(2, "0"); }; cb("#" + q(t.r) + q(t.g) + q(t.b)); }; im.onerror = function () { return cb(""); }; im.src = u; }
+function autoRc() { C.sp.forEach(function (s) { if (s.img && s.rc == null)
+    domColor(s.img, function (c) { s.rc = c; apply(); rer(); }); }); var H = C.host; if (H && H.img && H.rc == null)
+    domColor(H.img, function (c) { H.rc = c; apply(); rer(); }); }
+var DB = null, AS = null, cT, lastJson = "", noC = false, cst = "local", rst = "";
+function expCfg() { var j = JSON.stringify(__assign(__assign({}, C), { pin: "" }), null, 1), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([j], { type: "application/json" })); a.download = "config.json"; document.body.appendChild(a); a.click(); a.remove(); }
+function repoInit() {
+    return __awaiter(this, void 0, void 0, function () { var r, j, e_1; return __generator(this, function (_a) {
+        switch (_a.label) {
+            case 0:
+                _a.trys.push([0, 3, , 4]);
+                if (window.claude)
+                    return [2 /*return*/];
+                return [4 /*yield*/, fetch("config.json?t=" + Date.now(), { cache: "no-store" })];
+            case 1:
+                r = _a.sent();
+                if (!r.ok)
+                    return [2 /*return*/];
+                return [4 /*yield*/, r.text()];
+            case 2:
+                j = _a.sent();
+                JSON.parse(j);
+                rst = "repo";
+                adopt(j);
+                return [3 /*break*/, 4];
+            case 3:
+                e_1 = _a.sent();
+                return [3 /*break*/, 4];
+            case 4: return [2 /*return*/];
+        }
+    }); });
+}
+function cloudMsg() { if (rst === "repo")
+    return "📁 Cargado desde config.json del repositorio de GitHub. Para guardar cambios: «Descargar config.json» y súbelo al repositorio."; return DB ? (cst === "ok" ? "☁ Guardado en la nube: se ve igual en cualquier equipo." : cst === "err" ? "⚠ No se pudo guardar en la nube (configuración muy grande o sin permiso)." : "☁ Conectado a la nube; se guarda al editar.") : "💾 Solo en este equipo. Abre el enlace con tu cuenta de Claude para guardar en la nube."; }
+function cloudStr() { var s = JSON.stringify(C); if (s.length < 240000)
+    return s; var o = JSON.parse(s), z = function (x) { return typeof x === "string" && x.slice(0, 5) === "data:" ? "" : x; }; o.sp.forEach(function (p) { return p.img = z(p.img); }); if (o.host)
+    o.host.img = z(o.host.img); o.bgImgs = (o.bgImgs || []).filter(function (u) { return u.slice(0, 5) !== "data:"; }); return JSON.stringify(o); }
+function cloudSave() {
+    var _this = this;
+    if (!DB || noC)
+        return;
+    clearTimeout(cT);
+    cT = setTimeout(function () { return __awaiter(_this, void 0, void 0, function () { var j, e_2; return __generator(this, function (_a) {
+        switch (_a.label) {
+            case 0:
+                j = cloudStr();
+                if (j === lastJson)
+                    return [2 /*return*/];
+                lastJson = j;
+                _a.label = 1;
+            case 1:
+                _a.trys.push([1, 3, , 4]);
+                return [4 /*yield*/, DB.doc("config/main").set({ json: j, ver: VER })];
+            case 2:
+                _a.sent();
+                cst = "ok";
+                return [3 /*break*/, 4];
+            case 3:
+                e_2 = _a.sent();
+                cst = "err";
+                return [3 /*break*/, 4];
+            case 4: return [2 /*return*/];
+        }
+    }); }); }, 1500);
+}
+function d2b(u) { var p = u.split(","), m = /data:([^;]+)/.exec(p[0])[1], a = atob(p[1]), n = new Uint8Array(a.length); for (var i = 0; i < a.length; i++)
+    n[i] = a.charCodeAt(i); return new Blob([n], { type: m }); }
+function upImg(u, b, cb) { if (!AS || !b)
+    return cb(u); AS.upload(b).then(function (r) { return cb(r.url); }, function () { return cb(u); }); }
+function migrate() {
+    return __awaiter(this, void 0, void 0, function () {
+        var ch, up, _a, _b, x, _c, e_3_1, _d, i, _e, _f;
+        var e_3, _g;
+        var _this = this;
+        return __generator(this, function (_h) {
+            switch (_h.label) {
+                case 0:
+                    if (!AS)
+                        return [2 /*return*/];
+                    ch = false;
+                    up = function (u) { return __awaiter(_this, void 0, void 0, function () { var r, e_4; return __generator(this, function (_a) {
+                        switch (_a.label) {
+                            case 0:
+                                if (!u || u.slice(0, 5) !== "data:")
+                                    return [2 /*return*/, u];
+                                _a.label = 1;
+                            case 1:
+                                _a.trys.push([1, 3, , 4]);
+                                return [4 /*yield*/, AS.upload(d2b(u))];
+                            case 2:
+                                r = _a.sent();
+                                ch = true;
+                                return [2 /*return*/, r.url];
+                            case 3:
+                                e_4 = _a.sent();
+                                return [2 /*return*/, u];
+                            case 4: return [2 /*return*/];
+                        }
+                    }); }); };
+                    _h.label = 1;
+                case 1:
+                    _h.trys.push([1, 6, 7, 8]);
+                    _a = __values(C.sp), _b = _a.next();
+                    _h.label = 2;
+                case 2:
+                    if (!!_b.done) return [3 /*break*/, 5];
+                    x = _b.value;
+                    _c = x;
+                    return [4 /*yield*/, up(x.img)];
+                case 3:
+                    _c.img = _h.sent();
+                    _h.label = 4;
+                case 4:
+                    _b = _a.next();
+                    return [3 /*break*/, 2];
+                case 5: return [3 /*break*/, 8];
+                case 6:
+                    e_3_1 = _h.sent();
+                    e_3 = { error: e_3_1 };
+                    return [3 /*break*/, 8];
+                case 7:
+                    try {
+                        if (_b && !_b.done && (_g = _a.return)) _g.call(_a);
+                    }
+                    finally { if (e_3) throw e_3.error; }
+                    return [7 /*endfinally*/];
+                case 8:
+                    if (!C.host) return [3 /*break*/, 10];
+                    _d = C.host;
+                    return [4 /*yield*/, up(C.host.img)];
+                case 9:
+                    _d.img = _h.sent();
+                    _h.label = 10;
+                case 10:
+                    if (!C.bgImgs) return [3 /*break*/, 14];
+                    i = 0;
+                    _h.label = 11;
+                case 11:
+                    if (!(i < C.bgImgs.length)) return [3 /*break*/, 14];
+                    _e = C.bgImgs;
+                    _f = i;
+                    return [4 /*yield*/, up(C.bgImgs[i])];
+                case 12:
+                    _e[_f] = _h.sent();
+                    _h.label = 13;
+                case 13:
+                    i++;
+                    return [3 /*break*/, 11];
+                case 14:
+                    if (ch) {
+                        apply();
+                        render();
+                    }
+                    return [2 /*return*/];
+            }
+        });
+    });
+}
+function adopt(j) { noC = true; try {
+    C = __assign(__assign({}, DEF), JSON.parse(j));
+    mode = C.mode;
+    apply();
+    sync();
+    render();
+    tick();
+    if (P.classList.contains("open"))
+        panel();
+}
+catch (e) { } noC = false; autoRc(); }
+function cloudInit() {
+    return __awaiter(this, void 0, void 0, function () { var cl, ref, sn, e_5; return __generator(this, function (_a) {
+        switch (_a.label) {
+            case 0:
+                _a.trys.push([0, 8, , 9]);
+                cl = window.claude;
+                if (!cl || !cl.use)
+                    return [2 /*return*/];
+                return [4 /*yield*/, cl.use("assets")];
+            case 1:
+                AS = _a.sent();
+                return [4 /*yield*/, cl.use("db")];
+            case 2:
+                DB = _a.sent();
+                if (!DB)
+                    return [2 /*return*/];
+                ref = DB.doc("config/main");
+                return [4 /*yield*/, ref.get()];
+            case 3:
+                sn = _a.sent();
+                if (!(sn.exists && sn.data().json)) return [3 /*break*/, 5];
+                lastJson = sn.data().json;
+                cst = "ok";
+                adopt(lastJson);
+                return [4 /*yield*/, migrate()];
+            case 4:
+                _a.sent();
+                return [3 /*break*/, 7];
+            case 5: return [4 /*yield*/, migrate()];
+            case 6:
+                _a.sent();
+                cst = "ok";
+                cloudSave();
+                _a.label = 7;
+            case 7:
+                ref.onSnapshot(function (x) { if (!x.exists || x.metadata.hasPendingWrites)
+                    return; var j = x.data().json; if (j && j !== lastJson) {
+                    lastJson = j;
+                    adopt(j);
+                } });
+                return [3 /*break*/, 9];
+            case 8:
+                e_5 = _a.sent();
+                return [3 /*break*/, 9];
+            case 9: return [2 /*return*/];
+        }
+    }); });
+}
+var unl = false;
+function openCfg() { var go = function () { unl = true; panel(); P.classList.add("open"); }; if (!C.pin || unl)
+    return go(); var M = $("M"); M.innerHTML = '<div class="card" style="max-width:320px"><h2>Configuración protegida</h2><p style="color:var(--mut);font-size:13px">Escribe el PIN para continuar.</p><input id="pin" type="password" inputmode="numeric" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--tx);font-size:18px"><p id="pe" style="color:#e66;font-size:12px;min-height:16px"></p><button class="btn pri" id="pok">Entrar</button> <button class="btn" id="pcx">Cancelar</button></div>'; M.classList.add("open"); var f = $("pin"); f.focus(); var ck = function () { if (f.value === C.pin) {
+    M.classList.remove("open");
+    go();
+}
+else {
+    $("pe").textContent = "PIN incorrecto";
+    f.value = "";
+} }; $("pok").onclick = ck; f.onkeydown = function (e) { if (e.key === "Enter")
+    ck(); }; $("pcx").onclick = function () { return M.classList.remove("open"); }; }
+$("tvx").onclick = tvStop;
+var st;
+addEventListener("pointermove", function () { if (!tv)
+    return; document.body.classList.add("show"); clearTimeout(st); st = setTimeout(function () { return document.body.classList.remove("show"); }, 2500); });
+document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement && tv)
+    tvStop(); });
+$("pv").onclick = function () { return go(-1); };
+$("nx").onclick = function () { return go(1); };
+var hT;
+wall.addEventListener("pointermove", function () { hover = true; clearTimeout(hT); hT = setTimeout(function () { hover = false; }, 2500); });
+wall.addEventListener("pointerleave", function () { hover = false; });
+addEventListener("keydown", function (e) { if (e.key === "ArrowLeft")
+    go(-1); if (e.key === "ArrowRight")
+    go(1); if (e.key === "Escape" && tv)
+    tvStop(); });
+addEventListener("resize", function () { place(); if (tv && !isCar())
+    rer(); });
+$("tvb").onclick = tvStart;
+$("cfg").onclick = openCfg;
+$("hlp").onclick = guide;
+apply();
+sync();
+render();
+tick();
+autoRc();
+cloudInit();
+repoInit();
+try {
+    if (/[?&]tv=1/.test(location.search))
+        setTimeout(tvStart, 900);
+}
+catch (e) { }
+try {
+    if (!localStorage.getItem("muro_guia")) {
+        guide();
+        localStorage.setItem("muro_guia", "1");
+    }
+}
+catch (e) { }
 </script>
 </body>
 </html>

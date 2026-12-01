@@ -24,6 +24,11 @@ Sitio publicado: https://jwilsoncruz.github.io/MuroDigital3D/
 
 Para un `config.json` liviano, copia los logos a `logos/` y usa rutas como `"img": "logos/cocacola.png"`.
 
+## Abrir directo en TV
+- Usa el enlace con `?tv=1` al final y se inicia el modo TV solo, sin tocar botones:
+  `https://jwilsoncruz.github.io/MuroDigital3D/?tv=1`
+- Esta versión está compilada para navegadores antiguos de Smart TV. Si algo falla, aparece una franja roja arriba con el error: tómale una foto y envíala.
+
 ## Notas
 - El PIN no se exporta (el repositorio es público).
 - El código QR carga su librería desde cdnjs: necesita internet.

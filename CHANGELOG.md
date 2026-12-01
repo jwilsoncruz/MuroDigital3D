@@ -1,5 +1,8 @@
 # Historial de versiones
 
+- **v1.14.0** · Mosaico y Ajedrez ocupan toda la pantalla en modo TV (marcas duplicadas si son pocas), logos mucho más grandes dentro de sus cuadros y rotación automática de marcas entre las casillas con efecto de giro.
+- **v1.13.0** · Compatibilidad con TVs y navegadores antiguos en la versión de GitHub, aviso en pantalla si hay un error, foco visible para control remoto y enlace ?tv=1 que abre directo en modo TV.
+- **v1.12.1** · Campo para escribir la ruta o enlace del logo de cada auspiciador (por ejemplo logos/cocacola.png).
 - **v1.12.0** · Versión para GitHub Pages: carga config.json del repositorio y botón para descargar config.json con tus cambios.
 - **v1.11.0** · Guardado en la nube (configuración y logos se ven igual en cualquier equipo), color de anillo propio por auspiciador (auto desde el logo o elegido a mano), anillos de luz más grandes con control de tamaño.
 - **v1.10.0** · Logo del anfitrión repetido entre los auspiciadores en todas las vistas (individual, en línea, mosaico, ajedrez, anillo y presentación), favicon con el logo del anfitrión y corrección: el carrusel en línea ya no se queda detenido.
